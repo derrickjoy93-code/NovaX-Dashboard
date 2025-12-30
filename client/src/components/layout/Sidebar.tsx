@@ -71,10 +71,11 @@ export function MainSidebar() {
     const [location] = useLocation();
 
     const mainNav = [
-        { name: "Trade", href: "/", icon: LineChart },
-        { name: "Discover", href: "/discover", icon: LayoutDashboard },
-        { name: "Portfolio", href: "/portfolio", icon: Wallet },
-        { name: "Alerts", href: "/alerts", icon: Bell },
+        { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
+        { name: "Analytics", href: "/analytics", icon: LineChart },
+        { name: "Modules", href: "/modules", icon: Blocks },
+        { name: "Wallet", href: "/wallet", icon: Wallet },
+        { name: "Notifications", href: "/notifications", icon: Bell },
         { name: "Settings", href: "/settings/accounts", icon: Settings },
     ];
 
