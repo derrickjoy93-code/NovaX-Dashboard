@@ -6,11 +6,21 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
 import SettingsPage from "@/pages/settings";
 import AlertsPage from "@/pages/alerts";
+import DashboardPage from "@/pages/dashboard";
+import AnalyticsPage from "@/pages/analytics";
+import ModulesPage from "@/pages/modules";
+import WalletPage from "@/pages/wallet";
+import NotificationsPage from "@/pages/notifications";
 
 function Router() {
   return (
     <Switch>
-      <Route path="/" component={() => <Redirect to="/settings/accounts" />} />
+      <Route path="/" component={() => <Redirect to="/dashboard" />} />
+      <Route path="/dashboard" component={DashboardPage} />
+      <Route path="/analytics" component={AnalyticsPage} />
+      <Route path="/modules" component={ModulesPage} />
+      <Route path="/wallet" component={WalletPage} />
+      <Route path="/notifications" component={NotificationsPage} />
       <Route path="/settings" component={() => <Redirect to="/settings/accounts" />} />
       <Route path="/settings/:tab" component={SettingsPage} />
       <Route path="/alerts" component={AlertsPage} />
