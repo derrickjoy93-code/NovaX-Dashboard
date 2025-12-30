@@ -107,26 +107,38 @@ export default function SettingsPage() {
   const [secret, setSecret] = useState("");
   const [qrCodeUrl, setQrCodeUrl] = useState("");
 
-  const generate2FA = async () => {
+  const generate2FA = useCallback(async () => {
     try {
-      // Direct base32 string for mockup secret
+      console.log("[2FA] Starting generation...");
+      // Generate a fresh secret
       const newSecret = authenticator.generateSecret(20);
       const otpauth = authenticator.keyuri('AlexNova', 'NovaX', newSecret);
-      const url = await QRCode.toDataURL(otpauth);
+      
+      // Generate QR Code data URL
+      const url = await QRCode.toDataURL(otpauth, {
+        margin: 2,
+        scale: 10,
+        color: {
+          dark: '#000000',
+          light: '#ffffff'
+        }
+      });
+      
       setSecret(newSecret);
       setQrCodeUrl(url);
-      console.log("[2FA] Secret generated:", newSecret);
+      console.log("[2FA] Generation successful. Secret:", newSecret);
     } catch (error) {
       console.error("[2FA] Generation error:", error);
-      toast.error("Failed to generate security key");
+      toast.error("Security initialization failed. Please try again.");
     }
-  };
+  }, []);
 
   useEffect(() => {
-    if (show2FASetup && setupStep === 1) {
+    // Only generate when setup starts and we don't have a secret yet
+    if (show2FASetup && setupStep === 1 && !secret) {
       generate2FA();
     }
-  }, [show2FASetup, setupStep]);
+  }, [show2FASetup, setupStep, secret, generate2FA]);
 
   // WebSocket Simulation
   useEffect(() => {
@@ -190,10 +202,8 @@ export default function SettingsPage() {
       console.log("[2FA] Attempting verification for code:", code);
       setIsLoading(true);
       
-      // Verification logic wrapped in a timeout to ensure state cycles
       setTimeout(() => {
         try {
-          // Real verification using otplib
           const isValid = authenticator.verify({
             token: code,
             secret: secret
@@ -213,6 +223,7 @@ export default function SettingsPage() {
           toast.error("Security verification failed. Please restart setup.");
           setShow2FASetup(false);
           setSetupStep(1);
+          setSecret(""); // Clear secret on error to force regen
         } finally {
           setIsLoading(false);
         }
@@ -226,32 +237,43 @@ export default function SettingsPage() {
         return (
           <div className="space-y-6 animate-in fade-in slide-in-from-right-4 max-w-sm mx-auto">
             <div className="flex items-center gap-4 mb-8">
-              <Button variant="ghost" size="icon" onClick={() => setShow2FASetup(false)} aria-label="Go back" className="h-10 w-10"><ArrowLeft className="w-5 h-5" /></Button>
+              <Button variant="ghost" size="icon" onClick={() => {
+                setShow2FASetup(false);
+                setSecret(""); // Clear on cancel
+              }} aria-label="Go back" className="h-10 w-10"><ArrowLeft className="w-5 h-5" /></Button>
               <h2 className="text-xl font-bold">Setup Authenticator</h2>
             </div>
             {qrCodeUrl ? (
-              <div className="bg-white p-3 rounded-xl w-48 h-48 mx-auto flex items-center justify-center border border-white/10">
-                <img src={qrCodeUrl} alt="2FA QR Code" className="w-full h-full" />
+              <div className="bg-white p-3 rounded-xl w-52 h-52 mx-auto flex items-center justify-center border border-white/10 shadow-2xl">
+                <img src={qrCodeUrl} alt="2FA QR Code" className="w-full h-full object-contain" />
               </div>
             ) : (
-              <div className="w-48 h-48 mx-auto bg-sidebar-accent animate-pulse rounded-xl" />
+              <div className="w-52 h-52 mx-auto bg-sidebar-accent/50 animate-pulse rounded-xl flex items-center justify-center border border-white/5">
+                <QrCode className="w-12 h-12 text-primary/20" />
+              </div>
             )}
             <div className="space-y-4 text-center">
-              <p className="text-muted-foreground text-xs">Scan this QR code with your authenticator app (Google Authenticator, Authy, etc.)</p>
-              <div 
-                role="button"
-                tabIndex={0}
-                className="bg-sidebar-accent/50 p-3 rounded-lg flex items-center justify-between group cursor-pointer hover:bg-sidebar-accent transition-colors" 
-                onClick={() => {
-                  navigator.clipboard.writeText(secret); 
-                  toast.info("Secret copied");
-                }}
-              >
-                <code className="text-xs font-mono text-primary truncate max-w-[200px]">{secret}</code>
-                <Copy className="w-4 h-4 text-muted-foreground group-hover:text-primary" />
+              <p className="text-muted-foreground text-xs leading-relaxed px-4">Scan this QR code with your authenticator app (Google Authenticator, Authy, etc.)</p>
+              
+              <div className="space-y-2">
+                <label className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest block">Manual Entry Key</label>
+                <div 
+                  role="button"
+                  tabIndex={0}
+                  className="bg-sidebar-accent/50 p-3 rounded-lg flex items-center justify-between group cursor-pointer hover:bg-sidebar-accent transition-colors border border-white/5" 
+                  onClick={() => {
+                    if (secret) {
+                      navigator.clipboard.writeText(secret); 
+                      toast.info("Secret copied to clipboard");
+                    }
+                  }}
+                >
+                  <code className="text-sm font-mono text-primary truncate flex-1 text-left">{secret || "Generating..."}</code>
+                  <Copy className="w-4 h-4 text-muted-foreground group-hover:text-primary shrink-0 ml-2" />
+                </div>
               </div>
             </div>
-            <Button className="w-full h-11 font-bold" onClick={() => setSetupStep(2)}>Next Step</Button>
+            <Button className="w-full h-11 font-bold" onClick={() => setSetupStep(2)} disabled={!secret}>Next Step</Button>
           </div>
         );
       case 2:
@@ -266,13 +288,12 @@ export default function SettingsPage() {
               <Input 
                 autoFocus
                 placeholder="000 000" 
-                className="text-center text-2xl tracking-[0.2em] font-mono h-14 bg-sidebar-accent/50" 
+                className="text-center text-2xl tracking-[0.2em] font-mono h-14 bg-sidebar-accent/50 border-white/10 focus:border-primary" 
                 maxLength={6}
                 value={otp}
                 onChange={(e) => {
                   const val = e.target.value.replace(/\D/g, '');
                   setOtp(val);
-                  // Auto-verify when 6 digits are reached
                   if (val.length === 6) {
                     verifyOTP(val);
                   }
@@ -312,6 +333,7 @@ export default function SettingsPage() {
               setShow2FASetup(false);
               setSetupStep(1);
               setOtp("");
+              setSecret(""); // Reset for next time
             }}>Return to Settings</Button>
           </div>
         );
