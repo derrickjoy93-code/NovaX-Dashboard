@@ -55,18 +55,10 @@ import { ErrorBoundary } from "@/components/error-boundary";
 import { authenticator } from 'otplib';
 import QRCode from 'qrcode';
 
-// Fix for otplib in browser environment
-// otplib expects a crypto object with randomBytes, which isn't available in all browsers
-// We'll provide a simple fallback for the mockup environment
-if (typeof window !== 'undefined' && !window.crypto?.getRandomValues) {
-  console.warn("Crypto API not fully supported in this environment");
-}
-
-// otplib browser-specific configuration
+// Browser-safe configuration
 authenticator.options = { 
   window: 1,
-  // We use a custom seed generator for the frontend mockup to avoid Node.js dependency
-  // In a real production app, this would happen server-side
+  step: 30
 };
 
 // Simulation helpers
@@ -117,11 +109,8 @@ export default function SettingsPage() {
 
   const generate2FA = async () => {
     try {
-      // Browser-friendly secret generation fallback
-      const array = new Uint8Array(20);
-      window.crypto.getRandomValues(array);
-      const newSecret = Array.from(array, (byte) => byte.toString(16).padStart(2, '0')).join('').substring(0, 16).toUpperCase();
-      
+      // Direct base32 string for mockup secret
+      const newSecret = authenticator.generateSecret(20);
       const otpauth = authenticator.keyuri('AlexNova', 'NovaX', newSecret);
       const url = await QRCode.toDataURL(otpauth);
       setSecret(newSecret);
@@ -195,29 +184,41 @@ export default function SettingsPage() {
     autoSave("nova_notifications", next);
   };
 
-  const verifyOTP = () => {
-    if (otp.length === 6) {
+  const verifyOTP = useCallback((codeValue?: string) => {
+    const code = codeValue || otp;
+    if (code.length === 6) {
+      console.log("[2FA] Attempting verification for code:", code);
       setIsLoading(true);
+      
+      // Verification logic wrapped in a timeout to ensure state cycles
       setTimeout(() => {
         try {
-          const isValid = authenticator.check(otp, secret);
-          console.log("[2FA] Verifying OTP:", otp, "Result:", isValid);
-          setIsLoading(false);
+          // Real verification using otplib
+          const isValid = authenticator.verify({
+            token: code,
+            secret: secret
+          });
+          
+          console.log("[2FA] Verification result:", isValid);
+          
           if (isValid) {
             setSetupStep(3);
-            toast.success("Identity verified");
+            toast.success("Identity verified successfully");
           } else {
-            toast.error("Invalid code. Please try again.");
+            toast.error("Invalid verification code. Please try again.");
             setOtp("");
           }
         } catch (error) {
-          console.error("[2FA] Verification error:", error);
+          console.error("[2FA] Verification technical error:", error);
+          toast.error("Security verification failed. Please restart setup.");
+          setShow2FASetup(false);
+          setSetupStep(1);
+        } finally {
           setIsLoading(false);
-          toast.error("Verification failed");
         }
-      }, 1000);
+      }, 800);
     }
-  };
+  }, [otp, secret]);
 
   const render2FASetup = () => {
     switch (setupStep) {
@@ -271,18 +272,32 @@ export default function SettingsPage() {
                 onChange={(e) => {
                   const val = e.target.value.replace(/\D/g, '');
                   setOtp(val);
-                  if (val.length === 6) verifyOTP();
+                  // Auto-verify when 6 digits are reached
+                  if (val.length === 6) {
+                    verifyOTP(val);
+                  }
                 }}
               />
             </div>
-            {isLoading && <div className="flex items-center justify-center gap-2 text-primary text-sm font-medium animate-pulse">Verifying...</div>}
-            <Button className="w-full h-11" onClick={verifyOTP} disabled={otp.length !== 6 || isLoading}>Verify & Enable</Button>
+            {isLoading && (
+              <div className="flex flex-col items-center justify-center gap-3 py-2">
+                 <div className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+                 <span className="text-primary text-sm font-medium animate-pulse">Verifying Security Code...</span>
+              </div>
+            )}
+            <Button 
+              className="w-full h-11 font-bold relative overflow-hidden" 
+              onClick={() => verifyOTP()} 
+              disabled={otp.length !== 6 || isLoading}
+            >
+              {isLoading ? "Validating..." : "Verify & Enable"}
+            </Button>
           </div>
         );
       case 3:
         return (
           <div className="space-y-6 text-center animate-in zoom-in-95 max-w-sm mx-auto">
-            <div className="w-16 h-16 bg-emerald-500/20 rounded-full flex items-center justify-center mx-auto mb-4 border border-emerald-500/30"><CheckCircle2 className="w-8 h-8 text-emerald-500" /></div>
+            <div className="w-16 h-16 bg-emerald-500/20 rounded-full flex items-center justify-center mx-auto mb-4 border border-emerald-500/30 shadow-lg shadow-emerald-500/10"><CheckCircle2 className="w-8 h-8 text-emerald-500" /></div>
             <h2 className="text-2xl font-bold">2FA Enabled!</h2>
             <div className="bg-sidebar-accent/50 p-5 rounded-xl border border-white/5 space-y-3">
               <p className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest">Recovery Codes</p>
@@ -291,11 +306,13 @@ export default function SettingsPage() {
               </div>
               <Button variant="outline" size="sm" className="w-full h-9 text-xs" onClick={() => toast.success("Codes downloaded")}><Download className="w-3.5 h-3.5 mr-2" /> Download Backup Codes</Button>
             </div>
-            <Button className="w-full h-11" onClick={() => { 
+            <Button className="w-full h-11 font-bold" onClick={() => { 
               setIs2FAEnabled(true); 
               localStorage.setItem("nova_2fa", "true"); 
-              setShow2FASetup(false); 
-            }}>Finish</Button>
+              setShow2FASetup(false);
+              setSetupStep(1);
+              setOtp("");
+            }}>Return to Settings</Button>
           </div>
         );
     }
