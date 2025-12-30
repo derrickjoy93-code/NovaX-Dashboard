@@ -15,7 +15,7 @@ import {
 import { cn } from "@/lib/utils";
 
 const navigation = [
-  { name: "My accounts", href: "/settings", icon: Wallet },
+  { name: "My accounts", href: "/settings/accounts", icon: Wallet },
   { name: "Personal details", href: "/settings/personal", icon: User },
   { name: "Change password", href: "/settings/password", icon: Lock },
   { name: "Two-Factor Auth", href: "/settings/2fa", icon: ShieldCheck, alert: "Account is not secure" },
@@ -35,7 +35,8 @@ export function SettingsSidebar() {
       </div>
       <nav className="flex-1 px-3 space-y-1">
         {navigation.map((item) => {
-          const isActive = location === item.href;
+          // Allow /settings to match /settings/accounts
+          const isActive = location === item.href || (item.href === '/settings/accounts' && location === '/settings');
           return (
             <Link key={item.name} href={item.href} className={cn(
                   "group flex items-center px-3 py-3 text-sm font-medium rounded-md transition-colors cursor-pointer",
@@ -74,7 +75,7 @@ export function MainSidebar() {
         { name: "Discover", href: "/discover", icon: LayoutDashboard },
         { name: "Portfolio", href: "/portfolio", icon: Wallet },
         { name: "Alerts", href: "/alerts", icon: Bell },
-        { name: "Settings", href: "/settings", icon: Settings },
+        { name: "Settings", href: "/settings/accounts", icon: Settings },
     ];
 
     return (

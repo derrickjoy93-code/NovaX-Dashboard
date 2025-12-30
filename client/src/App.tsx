@@ -10,8 +10,8 @@ import AlertsPage from "@/pages/alerts";
 function Router() {
   return (
     <Switch>
-      <Route path="/" component={() => <Redirect to="/settings" />} />
-      <Route path="/settings" component={SettingsPage} />
+      <Route path="/" component={() => <Redirect to="/settings/accounts" />} />
+      <Route path="/settings" component={() => <Redirect to="/settings/accounts" />} />
       <Route path="/settings/:tab" component={SettingsPage} />
       <Route path="/alerts" component={AlertsPage} />
       <Route component={NotFound} />
