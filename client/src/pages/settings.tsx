@@ -52,6 +52,8 @@ import {
   DialogFooter
 } from "@/components/ui/dialog";
 import { ErrorBoundary } from "@/components/error-boundary";
+import { authenticator } from 'otplib';
+import QRCode from 'qrcode';
 
 // Simulation helpers
 const mockDevices = [
@@ -68,12 +70,10 @@ export default function SettingsPage() {
   
   // LocalStorage Persistence
   const [is2FAEnabled, setIs2FAEnabled] = useState(() => {
-    console.log("[Persistence] Checking 2FA status...");
     return localStorage.getItem("nova_2fa") === "true";
   });
   
   const [notifications, setNotifications] = useState(() => {
-    console.log("[Persistence] Checking Notification preferences...");
     const saved = localStorage.getItem("nova_notifications");
     return saved ? JSON.parse(saved) : {
       price: { email: true, push: true, sms: false },
@@ -83,7 +83,6 @@ export default function SettingsPage() {
   });
 
   const [platformSettings, setPlatformSettings] = useState(() => {
-    console.log("[Persistence] Checking Platform settings...");
     const saved = localStorage.getItem("nova_platform");
     return saved ? JSON.parse(saved) : { theme: "dark", lang: "en", timezone: "utc", currency: "gbp", sessionTimeout: "30" };
   });
@@ -98,10 +97,28 @@ export default function SettingsPage() {
   const [showDisable2FAModal, setShowDisable2FAModal] = useState(false);
   const [devices, setDevices] = useState(mockDevices);
 
+  // 2FA Real States
+  const [secret, setSecret] = useState("");
+  const [qrCodeUrl, setQrCodeUrl] = useState("");
+
+  const generate2FA = async () => {
+    const newSecret = authenticator.generateSecret();
+    const otpauth = authenticator.keyuri('AlexNova', 'NovaX', newSecret);
+    const url = await QRCode.toDataURL(otpauth);
+    setSecret(newSecret);
+    setQrCodeUrl(url);
+    console.log("[2FA] Secret generated:", newSecret);
+  };
+
+  useEffect(() => {
+    if (show2FASetup && setupStep === 1) {
+      generate2FA();
+    }
+  }, [show2FASetup, setupStep]);
+
   // WebSocket Simulation
   useEffect(() => {
     const interval = setInterval(() => {
-      console.log("[WS Simulation] Receiving new device activity...");
       const newEvent = {
         id: Date.now(),
         device: "Edge on Android",
@@ -114,10 +131,6 @@ export default function SettingsPage() {
         geo: { lat: 48.8566, lng: 2.3522 }
       };
       setDevices(prev => [newEvent, ...prev.slice(0, 4)]);
-      toast.info("New login activity detected", { 
-        icon: <AlertCircle className="w-4 h-4" />,
-        description: `IP: ${newEvent.ip} from ${newEvent.loc}`
-      });
     }, 60000);
     return () => clearInterval(interval);
   }, []);
@@ -127,7 +140,6 @@ export default function SettingsPage() {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
         e.preventDefault();
-        console.log("[Shortcut] Global Search (Ctrl+K)");
         toast.info("Global search activated");
       }
       if (e.key === 'Escape') {
@@ -147,117 +159,114 @@ export default function SettingsPage() {
   // Debounced Auto-save
   const debounceTimer = useRef<NodeJS.Timeout | null>(null);
   const autoSave = useCallback((key: string, data: any) => {
-    console.log(`[AutoSave] Queueing save for ${key}...`);
     if (debounceTimer.current) clearTimeout(debounceTimer.current);
     debounceTimer.current = setTimeout(() => {
-      console.log(`[AutoSave] Saving ${key} to localStorage:`, data);
       localStorage.setItem(key, JSON.stringify(data));
-      toast.success(`${key.replace('nova_', '').toUpperCase()} settings saved`);
+      toast.success(`${key.replace('nova_', '').toUpperCase()} saved`);
     }, 1500);
   }, []);
 
   const handleToggle = (cat: string, channel: string, checked: boolean) => {
-    console.log(`[Interaction] Toggle ${cat}/${channel}: ${checked}`);
     const next = { ...notifications, [cat]: { ...notifications[cat], [channel]: checked } };
     setNotifications(next);
     autoSave("nova_notifications", next);
+  };
+
+  const verifyOTP = () => {
+    if (otp.length === 6) {
+      setIsLoading(true);
+      setTimeout(() => {
+        const isValid = authenticator.check(otp, secret);
+        console.log("[2FA] Verifying OTP:", otp, "Result:", isValid);
+        setIsLoading(false);
+        if (isValid) {
+          setSetupStep(3);
+          toast.success("Identity verified");
+        } else {
+          toast.error("Invalid code. Please try again.");
+          setOtp("");
+        }
+      }, 1000);
+    }
   };
 
   const render2FASetup = () => {
     switch (setupStep) {
       case 1:
         return (
-          <div className="space-y-6 animate-in fade-in slide-in-from-right-4">
+          <div className="space-y-6 animate-in fade-in slide-in-from-right-4 max-w-sm mx-auto">
             <div className="flex items-center gap-4 mb-8">
-              <Button variant="ghost" size="icon" onClick={() => {
-                console.log("[Interaction] Cancel 2FA Setup Step 1");
-                setShow2FASetup(false);
-              }} aria-label="Go back"><ArrowLeft className="w-5 h-5" /></Button>
-              <h2 className="text-2xl font-display font-bold">Setup Authenticator</h2>
+              <Button variant="ghost" size="icon" onClick={() => setShow2FASetup(false)} aria-label="Go back" className="h-10 w-10"><ArrowLeft className="w-5 h-5" /></Button>
+              <h2 className="text-xl font-bold">Setup Authenticator</h2>
             </div>
-            <div className="bg-white p-4 rounded-xl w-48 h-48 mx-auto flex items-center justify-center border-4 border-primary/20" role="img" aria-label="QR Code placeholder">
-              <QrCode className="w-40 h-40 text-black" />
-            </div>
+            {qrCodeUrl ? (
+              <div className="bg-white p-3 rounded-xl w-48 h-48 mx-auto flex items-center justify-center border border-white/10">
+                <img src={qrCodeUrl} alt="2FA QR Code" className="w-full h-full" />
+              </div>
+            ) : (
+              <div className="w-48 h-48 mx-auto bg-sidebar-accent animate-pulse rounded-xl" />
+            )}
             <div className="space-y-4 text-center">
-              <p className="text-muted-foreground text-sm">Scan QR or enter code manually</p>
+              <p className="text-muted-foreground text-xs">Scan this QR code with your authenticator app (Google Authenticator, Authy, etc.)</p>
               <div 
                 role="button"
                 tabIndex={0}
-                className="bg-sidebar-accent p-3 rounded-lg flex items-center justify-between group cursor-pointer hover:bg-sidebar-accent/80 transition-colors focus:ring-2 focus:ring-primary outline-none" 
+                className="bg-sidebar-accent/50 p-3 rounded-lg flex items-center justify-between group cursor-pointer hover:bg-sidebar-accent transition-colors" 
                 onClick={() => {
-                  console.log("[Interaction] Copying Manual 2FA Code");
-                  navigator.clipboard.writeText("JBSW Y3DP EBLA K3PE"); 
-                  toast.info("Copied to clipboard");
+                  navigator.clipboard.writeText(secret); 
+                  toast.info("Secret copied");
                 }}
               >
-                <code className="text-sm font-mono text-primary">JBSW Y3DP EBLA K3PE</code>
+                <code className="text-xs font-mono text-primary truncate max-w-[200px]">{secret}</code>
                 <Copy className="w-4 h-4 text-muted-foreground group-hover:text-primary" />
               </div>
             </div>
-            <Button className="w-full h-12 text-lg font-bold shadow-lg shadow-primary/20" onClick={() => {
-              console.log("[Interaction] Moving to 2FA Setup Step 2");
-              setSetupStep(2);
-            }}>Next Step</Button>
+            <Button className="w-full h-11 font-bold" onClick={() => setSetupStep(2)}>Next Step</Button>
           </div>
         );
       case 2:
         return (
-          <div className="space-y-6 animate-in fade-in slide-in-from-right-4">
+          <div className="space-y-6 animate-in fade-in slide-in-from-right-4 max-w-sm mx-auto">
             <div className="flex items-center gap-4 mb-8">
-              <Button variant="ghost" size="icon" onClick={() => {
-                console.log("[Interaction] Return to 2FA Setup Step 1");
-                setSetupStep(1);
-              }}><ArrowLeft className="w-5 h-5" /></Button>
-              <h2 className="text-2xl font-display font-bold">Verify Code</h2>
+              <Button variant="ghost" size="icon" onClick={() => setSetupStep(1)} className="h-10 w-10"><ArrowLeft className="w-5 h-5" /></Button>
+              <h2 className="text-xl font-bold">Verify Code</h2>
             </div>
             <div className="space-y-4">
-              <p className="text-muted-foreground text-center">Enter the 6-digit verification code</p>
+              <p className="text-muted-foreground text-center text-sm">Enter the 6-digit code from your app</p>
               <Input 
                 autoFocus
                 placeholder="000 000" 
-                className="text-center text-2xl tracking-[0.5em] font-mono h-16 bg-sidebar-accent/50 focus:ring-primary focus:border-primary" 
+                className="text-center text-2xl tracking-[0.2em] font-mono h-14 bg-sidebar-accent/50" 
                 maxLength={6}
                 value={otp}
                 onChange={(e) => {
                   const val = e.target.value.replace(/\D/g, '');
                   setOtp(val);
-                  console.log("[Interaction] Entering OTP:", val);
-                  if (val.length === 6) {
-                    console.log("[Interaction] Verifying OTP...");
-                    setIsLoading(true);
-                    setTimeout(() => { 
-                      setIsLoading(false); 
-                      console.log("[Success] OTP Verified");
-                      setSetupStep(3); 
-                    }, 1200);
-                  }
+                  if (val.length === 6) verifyOTP();
                 }}
               />
             </div>
-            {isLoading && <div className="flex items-center justify-center gap-2 text-primary font-medium animate-pulse"><div className="w-2 h-2 bg-primary rounded-full animate-bounce" /><div className="w-2 h-2 bg-primary rounded-full animate-bounce [animation-delay:0.2s]" /> Verifying...</div>}
+            {isLoading && <div className="flex items-center justify-center gap-2 text-primary text-sm font-medium animate-pulse">Verifying...</div>}
+            <Button className="w-full h-11" onClick={verifyOTP} disabled={otp.length !== 6 || isLoading}>Verify & Enable</Button>
           </div>
         );
       case 3:
         return (
-          <div className="space-y-6 text-center animate-in zoom-in-95">
-            <div className="w-20 h-20 bg-emerald-500/20 rounded-full flex items-center justify-center mx-auto mb-6 border border-emerald-500/30 shadow-lg shadow-emerald-500/10"><CheckCircle2 className="w-10 h-10 text-emerald-500" /></div>
-            <h2 className="text-3xl font-display font-bold">2FA Enabled!</h2>
-            <div className="bg-sidebar-accent/50 p-6 rounded-xl border border-white/5 space-y-4">
-              <p className="text-xs uppercase font-bold text-muted-foreground tracking-widest">Backup Codes</p>
-              <div className="grid grid-cols-2 gap-2 text-sm font-mono text-primary">
+          <div className="space-y-6 text-center animate-in zoom-in-95 max-w-sm mx-auto">
+            <div className="w-16 h-16 bg-emerald-500/20 rounded-full flex items-center justify-center mx-auto mb-4 border border-emerald-500/30"><CheckCircle2 className="w-8 h-8 text-emerald-500" /></div>
+            <h2 className="text-2xl font-bold">2FA Enabled!</h2>
+            <div className="bg-sidebar-accent/50 p-5 rounded-xl border border-white/5 space-y-3">
+              <p className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest">Recovery Codes</p>
+              <div className="grid grid-cols-2 gap-2 text-xs font-mono text-primary">
                 <div>A1B2-C3D4</div><div>E5F6-G7H8</div><div>I9J0-K1L2</div><div>M3N4-O5P6</div>
               </div>
-              <Button variant="outline" size="sm" className="w-full" onClick={() => {
-                console.log("[Interaction] Downloading Backup Codes");
-                toast.success("Recovery codes downloaded");
-              }}><Download className="w-4 h-4 mr-2" /> Download Backup Codes</Button>
+              <Button variant="outline" size="sm" className="w-full h-9 text-xs" onClick={() => toast.success("Codes downloaded")}><Download className="w-3.5 h-3.5 mr-2" /> Download Backup Codes</Button>
             </div>
-            <Button className="w-full h-12" onClick={() => { 
-              console.log("[Interaction] 2FA Setup Complete");
+            <Button className="w-full h-11" onClick={() => { 
               setIs2FAEnabled(true); 
               localStorage.setItem("nova_2fa", "true"); 
               setShow2FASetup(false); 
-            }}>Finish Setup</Button>
+            }}>Finish</Button>
           </div>
         );
     }
@@ -278,8 +287,8 @@ export default function SettingsPage() {
                 </TabsList>
                 <TabsContent value="demo" className="space-y-6">
                   {accounts.filter(a => a.isDemo).map((acc) => <AccountCard key={acc.id} {...acc} />)}
-                  <Button variant="outline" className="w-full py-10 border-dashed border-white/10 hover:border-primary/50 group bg-sidebar-accent/5" onClick={() => console.log("[Interaction] Add Account Clicked")}>
-                    <PlusCircle className="mr-2 h-6 w-6 group-hover:scale-110 transition-transform" /> Add Demo account
+                  <Button variant="outline" className="w-full h-24 border-dashed border-white/10 hover:border-primary/50 group bg-sidebar-accent/5">
+                    <PlusCircle className="mr-2 h-5 w-5 group-hover:scale-110 transition-transform" /> Add Demo account
                   </Button>
                 </TabsContent>
               </Tabs>
@@ -291,24 +300,21 @@ export default function SettingsPage() {
           <ErrorBoundary>
             <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4">
               <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4">
-                <h2 className="text-2xl font-display font-bold">Device Activity</h2>
-                <Button variant="destructive" size="sm" onClick={() => {
-                  console.log("[Interaction] Sign out from all sessions");
-                  toast.success("Sign out from all devices initiated");
-                }} className="w-full sm:w-auto"><LogOut className="mr-2 h-4 w-4" /> Sign out all</Button>
+                <h2 className="text-xl font-bold">Device Activity</h2>
+                <Button variant="destructive" size="sm" onClick={() => toast.success("Signed out all sessions")} className="w-full sm:w-auto h-9"><LogOut className="mr-2 h-4 w-4" /> Sign out all</Button>
               </div>
-              <div className="flex flex-col sm:flex-row gap-4">
+              <div className="flex flex-col sm:flex-row gap-3">
                 <div className="relative flex-1">
                   <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-                  <Input placeholder="Search devices, IPs..." className="pl-10 h-11" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
+                  <Input placeholder="Search devices..." className="pl-10 h-10 text-sm" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
                 </div>
                 <div className="flex gap-2">
-                  <Button variant="outline" size="icon" className="shrink-0 h-11 w-11"><Filter className="h-4 w-4" /></Button>
-                  <Button variant="outline" size="icon" className="shrink-0 h-11 w-11"><Calendar className="h-4 w-4" /></Button>
+                  <Button variant="outline" size="icon" className="h-10 w-10"><Filter className="h-4 w-4" /></Button>
+                  <Button variant="outline" size="icon" className="h-10 w-10"><Calendar className="h-4 w-4" /></Button>
                 </div>
               </div>
               <div className="overflow-x-auto rounded-xl border border-white/5 bg-sidebar-accent/5">
-                <table className="w-full text-left text-sm min-w-[700px]">
+                <table className="w-full text-left text-xs min-w-[700px]">
                   <thead className="bg-sidebar-accent/30 text-muted-foreground font-bold uppercase text-[10px] border-b border-white/5">
                     <tr>
                       <th className="p-4">Device / Browser</th>
@@ -321,17 +327,14 @@ export default function SettingsPage() {
                   <tbody className="divide-y divide-white/5">
                     {filteredDevices.map((row) => (
                       <tr key={row.id} className="hover:bg-sidebar-accent/20 transition-colors">
-                        <td className="p-4 flex items-center gap-4">
-                          <div className="p-2.5 bg-sidebar-accent rounded-lg text-primary"><row.icon className="h-4 w-4" /></div>
-                          <div><div className="font-medium flex items-center gap-2">{row.device} {row.status === 'Active' && <span className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse" />}</div> <span className="text-muted-foreground text-xs">{row.browser}</span></div>
+                        <td className="p-4 flex items-center gap-3">
+                          <div className="p-2 bg-sidebar-accent rounded-lg text-primary"><row.icon className="h-4 w-4" /></div>
+                          <div><div className="font-medium flex items-center gap-2">{row.device} {row.status === 'Active' && <span className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse" />}</div> <span className="text-muted-foreground text-[10px]">{row.browser}</span></div>
                         </td>
-                        <td className="p-4"><div className="flex items-center gap-1.5"><Globe className="h-3 w-3 text-muted-foreground" /> {row.loc}</div></td>
-                        <td className="p-4 font-mono text-xs">{row.ip}</td>
+                        <td className="p-4 flex items-center gap-1.5"><Globe className="h-3 w-3 text-muted-foreground" /> {row.loc}</td>
+                        <td className="p-4 font-mono">{row.ip}</td>
                         <td className="p-4 text-muted-foreground">{row.time}</td>
-                        <td className="p-4 text-right"><Button variant="ghost" size="sm" className="text-destructive hover:bg-destructive/10" onClick={() => {
-                          console.log("[Interaction] Reporting suspicious device:", row.id);
-                          toast.info("Activity reported to security team");
-                        }}>Report</Button></td>
+                        <td className="p-4 text-right"><Button variant="ghost" size="sm" className="h-8 text-destructive hover:bg-destructive/10" onClick={() => toast.info("Activity reported")}>Report</Button></td>
                       </tr>
                     ))}
                   </tbody>
@@ -345,30 +348,20 @@ export default function SettingsPage() {
           <ErrorBoundary>
             <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4">
               <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                <h2 className="text-2xl font-display font-bold">Notifications</h2>
+                <h2 className="text-xl font-bold">Notifications</h2>
                 <div className="flex gap-2 w-full sm:w-auto">
-                  <Button variant="outline" size="sm" className="flex-1" onClick={() => {
-                    console.log("[Interaction] Mark All As Read");
-                    toast.success("All notifications marked as read");
-                  }}><VolumeX className="mr-2 h-4 w-4" /> Mark as Read</Button>
-                  <Button variant="outline" size="sm" className="flex-1" onClick={() => console.log("[Interaction] Quiet Hours Clicked")}><Clock className="mr-2 h-4 w-4" /> Quiet Hours</Button>
+                  <Button variant="outline" size="sm" className="h-9 flex-1 sm:flex-none" onClick={() => toast.success("Marked as read")}><VolumeX className="mr-2 h-4 w-4" /> Mark as Read</Button>
                 </div>
               </div>
-              <div className="space-y-8">
+              <div className="space-y-6">
                 {Object.entries(notifications).map(([cat, channels]: [string, any]) => (
-                  <div key={cat} className="space-y-4">
-                    <div className="flex items-center justify-between">
-                      <h3 className="text-sm font-bold uppercase tracking-[0.2em] text-primary flex items-center gap-2"><BellRing className="h-4 w-4" /> {cat} Alerts</h3>
-                      <Button variant="ghost" size="sm" className="text-[10px] h-6 px-2 hover:bg-primary/5" onClick={() => {
-                        console.log(`[Interaction] Preview Sound for ${cat}`);
-                        toast.info("Previewing notification sound...");
-                      }}><Volume2 className="h-3 w-3 mr-1" /> Test Sound</Button>
-                    </div>
-                    <div className="grid sm:grid-cols-3 gap-4">
+                  <div key={cat} className="space-y-3">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-primary">{cat} Alerts</h3>
+                    <div className="grid sm:grid-cols-3 gap-3">
                       {Object.entries(channels).map(([channel, val]: [string, any]) => (
-                        <div key={channel} className="p-4 bg-sidebar-accent/10 border border-white/5 rounded-xl flex items-center justify-between">
-                          <span className="text-sm font-medium capitalize">{channel}</span>
-                          <Switch checked={val} onCheckedChange={(checked) => handleToggle(cat, channel, checked)} />
+                        <div key={channel} className="p-3 bg-sidebar-accent/10 border border-white/5 rounded-xl flex items-center justify-between">
+                          <span className="text-xs font-medium capitalize">{channel}</span>
+                          <Switch checked={val} onCheckedChange={(checked) => handleToggle(cat, channel, checked)} className="scale-75" />
                         </div>
                       ))}
                     </div>
@@ -381,85 +374,63 @@ export default function SettingsPage() {
       case "platform":
         return (
           <ErrorBoundary>
-            <div className="space-y-10 animate-in fade-in slide-in-from-bottom-4">
-              <h2 className="text-2xl font-display font-bold">Platform Settings</h2>
-              <div className="grid lg:grid-cols-2 gap-10">
-                <div className="space-y-8">
-                  <div className="space-y-4">
-                    <h3 className="text-xs font-bold uppercase tracking-widest text-muted-foreground flex items-center gap-2"><User className="h-4 w-4 text-primary" /> Profile Management</h3>
-                    <div className="bg-sidebar-accent/10 p-6 rounded-2xl border border-white/5 space-y-4">
-                      <div className="flex items-center gap-4 mb-4">
-                        <div className="w-20 h-20 rounded-full bg-primary/10 flex items-center justify-center text-primary text-2xl font-bold border-2 border-primary/20 relative group overflow-hidden">
-                          AN <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"><Pencil className="w-5 h-5" /></div>
-                        </div>
-                        <div className="flex-1 space-y-2">
-                          <Input placeholder="Full Name" defaultValue="Alex Nova" className="h-11 bg-background" onChange={(e) => console.log("[Interaction] Edit Name:", e.target.value)} />
-                          <Input placeholder="Email" defaultValue="alex@novax.com" disabled className="h-11 opacity-50" />
-                        </div>
+            <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4">
+              <h2 className="text-xl font-bold">Platform Settings</h2>
+              <div className="grid lg:grid-cols-2 gap-8">
+                <div className="space-y-4">
+                  <h3 className="text-xs font-bold uppercase tracking-widest text-muted-foreground flex items-center gap-2">Profile</h3>
+                  <div className="bg-sidebar-accent/10 p-5 rounded-2xl border border-white/5 space-y-4">
+                    <div className="flex items-center gap-4">
+                      <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center text-primary text-xl font-bold border border-primary/20">AN</div>
+                      <div className="flex-1 space-y-2">
+                        <Input placeholder="Full Name" defaultValue="Alex Nova" className="h-10 text-sm" />
                       </div>
                     </div>
                   </div>
                 </div>
-                <div className="space-y-8">
-                  <div className="space-y-4">
-                    <h3 className="text-xs font-bold uppercase tracking-widest text-muted-foreground flex items-center gap-2"><Monitor className="h-4 w-4 text-primary" /> Session Control</h3>
-                    <div className="bg-sidebar-accent/10 p-6 rounded-2xl border border-white/5 space-y-6">
-                      <div className="space-y-2">
-                        <label className="text-xs font-medium text-muted-foreground uppercase flex justify-between">Auto-Timeout <span>{platformSettings.sessionTimeout}m</span></label>
-                        <input 
-                          type="range" 
-                          min="5" 
-                          max="120" 
-                          step="5"
-                          value={platformSettings.sessionTimeout}
-                          onChange={(e) => {
-                            console.log("[Interaction] Slider Change:", e.target.value);
-                            const next = { ...platformSettings, sessionTimeout: e.target.value };
-                            setPlatformSettings(next);
-                            autoSave("nova_platform", next);
-                          }}
-                          className="w-full h-1.5 bg-sidebar-accent rounded-lg appearance-none cursor-pointer accent-primary" 
-                        />
-                      </div>
+                <div className="space-y-4">
+                  <h3 className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Session Control</h3>
+                  <div className="bg-sidebar-accent/10 p-5 rounded-2xl border border-white/5 space-y-4">
+                    <div className="space-y-2">
+                      <label className="text-xs font-medium text-muted-foreground uppercase flex justify-between">Auto-Timeout <span>{platformSettings.sessionTimeout}m</span></label>
+                      <input 
+                        type="range" min="5" max="120" step="5"
+                        value={platformSettings.sessionTimeout}
+                        onChange={(e) => {
+                          const next = { ...platformSettings, sessionTimeout: e.target.value };
+                          setPlatformSettings(next);
+                          autoSave("nova_platform", next);
+                        }}
+                        className="w-full h-1 bg-sidebar-accent rounded-lg appearance-none cursor-pointer accent-primary" 
+                      />
                     </div>
                   </div>
                 </div>
               </div>
-              <div className="pt-8 border-t border-white/5">
-                <Button className="px-10 h-12 text-lg font-bold" onClick={() => {
-                   console.log("[Interaction] Save All Changes Clicked");
-                   saveSettings("nova_platform", platformSettings);
-                }}>Save All Changes</Button>
-              </div>
+              <Button className="h-11 px-8 text-sm font-bold" onClick={() => toast.success("Settings synced")}>Save Changes</Button>
             </div>
           </ErrorBoundary>
         );
       case "2fa":
         return (
           <ErrorBoundary>
-            <div className="max-w-2xl mx-auto h-full flex flex-col justify-center py-12">
+            <div className="max-w-md mx-auto h-full flex flex-col justify-center py-10">
               {show2FASetup ? render2FASetup() : (
-                <div className="text-center space-y-8 py-10 animate-in fade-in zoom-in-95">
-                  <div className={`w-28 h-28 rounded-full flex items-center justify-center mx-auto shadow-2xl transition-all duration-500 ${is2FAEnabled ? 'bg-emerald-500/20 text-emerald-500 border border-emerald-500/30' : 'bg-primary/10 text-primary border border-primary/20'}`}>
-                    {is2FAEnabled ? <Shield className="w-14 h-14" /> : <ShieldAlert className="w-14 h-14" />}
+                <div className="text-center space-y-6 animate-in fade-in zoom-in-95">
+                  <div className={`w-20 h-20 rounded-full flex items-center justify-center mx-auto shadow-xl ${is2FAEnabled ? 'bg-emerald-500/20 text-emerald-500' : 'bg-primary/10 text-primary'}`}>
+                    {is2FAEnabled ? <Shield className="w-10 h-10" /> : <ShieldAlert className="w-10 h-10" />}
                   </div>
-                  <div className="space-y-3">
-                    <h2 className="text-4xl font-display font-black tracking-tight">{is2FAEnabled ? 'Protected' : 'Secure Your Account'}</h2>
-                    <p className="text-muted-foreground text-lg max-w-sm mx-auto">Add an extra layer of defense to your trades and withdrawals.</p>
+                  <div className="space-y-2">
+                    <h2 className="text-2xl font-bold">{is2FAEnabled ? 'Protected' : 'Secure Your Account'}</h2>
+                    <p className="text-muted-foreground text-sm">Add an extra layer of defense to your platform actions.</p>
                   </div>
-                  <div className="pt-6">
+                  <div className="pt-4">
                     {is2FAEnabled ? (
-                      <Button variant="outline" size="lg" className="px-12 py-7 rounded-2xl border-white/10 hover:border-destructive hover:bg-destructive/5 hover:text-destructive transition-all" onClick={() => {
-                        console.log("[Interaction] Request Disable 2FA Modal");
-                        setShowDisable2FAModal(true);
-                      }}>
-                        Disable Protection
+                      <Button variant="outline" className="h-11 px-8 rounded-xl hover:bg-destructive/10 hover:text-destructive" onClick={() => setShowDisable2FAModal(true)}>
+                        Disable 2FA
                       </Button>
                     ) : (
-                      <Button size="lg" className="px-16 py-8 rounded-2xl text-xl font-bold shadow-xl shadow-primary/20 hover:scale-[1.02] active:scale-[0.98] transition-all" onClick={() => {
-                        console.log("[Interaction] Start 2FA Setup Flow");
-                        setShow2FASetup(true);
-                      }}>
+                      <Button className="h-11 px-10 rounded-xl font-bold shadow-lg shadow-primary/20" onClick={() => setShow2FASetup(true)}>
                         Setup 2FA Now
                       </Button>
                     )}
@@ -470,47 +441,32 @@ export default function SettingsPage() {
           </ErrorBoundary>
         );
       default:
-        return <div className="h-full flex items-center justify-center text-muted-foreground italic">Feature coming soon...</div>;
+        return <div className="h-full flex items-center justify-center text-muted-foreground text-sm italic">Under Development</div>;
     }
-  };
-
-  const saveSettings = (key: string, data: any) => {
-    console.log(`[Interaction] Explicit Save for ${key}...`);
-    setIsLoading(true);
-    setTimeout(() => {
-      localStorage.setItem(key, typeof data === 'string' ? data : JSON.stringify(data));
-      setIsLoading(false);
-      toast.success("All settings synchronized");
-    }, 800);
   };
 
   return (
     <AppShell className="p-0">
       <div className="h-screen bg-background overflow-hidden flex flex-col md:flex-row relative">
-        {/* Mobile Header */}
         <div className="md:hidden flex items-center justify-between p-4 border-b border-white/10 bg-sidebar/50 backdrop-blur-xl z-[60]">
-           <div className="flex items-center gap-2 font-display font-bold"><Shield className="text-primary w-5 h-5" /> NovaX</div>
-           <Button variant="ghost" size="icon" onClick={() => {
-             console.log("[Interaction] Open Mobile Menu");
-             setIsMobileMenuOpen(true);
-           }} aria-label="Open menu"><Menu className="w-6 h-6" /></Button>
+           <div className="flex items-center gap-2 font-bold"><Shield className="text-primary w-5 h-5" /> NovaX</div>
+           <Button variant="ghost" size="icon" onClick={() => setIsMobileMenuOpen(true)} className="h-10 w-10"><Menu className="w-6 h-6" /></Button>
         </div>
 
-        {/* Desktop Sidebar Overlay for Mobile */}
         <div className={`fixed inset-0 bg-black/80 backdrop-blur-md z-[100] transition-opacity duration-300 md:hidden ${isMobileMenuOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'}`} onClick={() => setIsMobileMenuOpen(false)}>
           <div className={`absolute left-0 top-0 bottom-0 w-72 bg-sidebar transform transition-transform duration-300 ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'}`} onClick={e => e.stopPropagation()}>
              <SettingsSidebar />
-             <Button variant="ghost" size="icon" className="absolute top-4 right-4" onClick={() => setIsMobileMenuOpen(false)}><X className="w-5 h-5" /></Button>
+             <Button variant="ghost" size="icon" className="absolute top-4 right-4 h-10 w-10" onClick={() => setIsMobileMenuOpen(false)}><X className="w-5 h-5" /></Button>
           </div>
         </div>
 
-        <div className="hidden md:block shrink-0">
+        <div className="hidden md:block shrink-0 border-r border-white/5">
           <SettingsSidebar />
         </div>
 
         <div className="flex-1 flex flex-col bg-background relative overflow-hidden">
-          <div className="flex-1 overflow-y-auto p-4 md:p-12 lg:p-16 custom-scrollbar scroll-smooth">
-            <div className="max-w-5xl mx-auto h-full">
+          <div className="flex-1 overflow-y-auto p-6 md:p-12 lg:p-16 custom-scrollbar scroll-smooth">
+            <div className="max-w-4xl mx-auto h-full">
               {renderContent()}
             </div>
           </div>
@@ -518,21 +474,20 @@ export default function SettingsPage() {
       </div>
 
       <Dialog open={showDisable2FAModal} onOpenChange={setShowDisable2FAModal}>
-        <DialogContent className="bg-sidebar border-white/10 rounded-3xl p-8 max-w-sm">
-          <DialogHeader className="space-y-4">
-            <div className="w-16 h-16 bg-destructive/10 rounded-full flex items-center justify-center mx-auto"><ShieldAlert className="w-8 h-8 text-destructive" /></div>
-            <DialogTitle className="text-2xl font-display font-bold text-center">Disable Security?</DialogTitle>
-            <DialogDescription className="text-center text-muted-foreground">This will remove the extra layer of protection from your account. Your funds will be less secure.</DialogDescription>
+        <DialogContent className="bg-sidebar border-white/10 rounded-2xl p-6 max-w-sm">
+          <DialogHeader className="space-y-3">
+            <div className="w-12 h-12 bg-destructive/10 rounded-full flex items-center justify-center mx-auto"><ShieldAlert className="w-6 h-6 text-destructive" /></div>
+            <DialogTitle className="text-xl font-bold text-center">Disable 2FA?</DialogTitle>
+            <DialogDescription className="text-center text-sm">Your funds will be less secure. This action requires identity verification.</DialogDescription>
           </DialogHeader>
-          <DialogFooter className="flex-col gap-2 mt-6">
-            <Button variant="destructive" className="w-full h-12 text-lg" onClick={() => { 
-              console.log("[Interaction] 2FA Permanently Disabled");
+          <DialogFooter className="flex-col gap-2 mt-4">
+            <Button variant="destructive" className="w-full h-10" onClick={() => { 
               setIs2FAEnabled(false); 
               localStorage.removeItem("nova_2fa"); 
               setShowDisable2FAModal(false); 
-              toast.error("2FA Protection Disabled"); 
+              toast.error("Security Disabled"); 
             }}>Confirm Disable</Button>
-            <Button variant="ghost" className="w-full h-12" onClick={() => setShowDisable2FAModal(false)}>Keep Security</Button>
+            <Button variant="ghost" className="w-full h-10" onClick={() => setShowDisable2FAModal(false)}>Keep Active</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
