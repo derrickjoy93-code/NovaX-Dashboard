@@ -1,0 +1,74 @@
+CRITICAL INSTRUCTION: REMOVE ALL DEMO / MOCK / PLACEHOLDER AUTHENTICATION.
+
+Implement REAL, PRODUCTION-GRADE Two-Factor Authentication (2FA).
+
+━━━━━━━━━━━━━━━━━━━━━━
+SECURITY (MANDATORY)
+━━━━━━━━━━━━━━━━━━━━━━
+1. Replace demo logic with REAL TOTP-based 2FA (RFC 6238).
+2. Must work with Google Authenticator, Authy, Microsoft Authenticator.
+3. Generate a unique secret per user and store it securely (encrypted/hashed).
+4. Generate a REAL scannable QR code tied to the user account.
+5. Verify 6-digit OTP codes SERVER-SIDE.
+6. Do NOT allow enabling 2FA without successful OTP verification.
+7. Persist 2FA state in backend database.
+8. Enforce 2FA on:
+   - Login
+   - Password change
+   - Withdrawal / sensitive actions
+9. Block access if OTP is not verified.
+10. JWT/session must track 2FA verification state.
+
+━━━━━━━━━━━━━━━━━━━━━━
+2FA FLOW (REQUIRED)
+━━━━━━━━━━━━━━━━━━━━━━
+Step 1: User clicks “Setup 2FA”
+Step 2: Backend generates secret + QR
+Step 3: User scans QR in authenticator app
+Step 4: User enters 6-digit OTP
+Step 5: Server validates OTP
+Step 6: Enable 2FA
+Step 7: Generate single-use recovery codes
+Step 8: Require OTP on future logins
+
+━━━━━━━━━━━━━━━━━━━━━━
+RECOVERY & SAFETY
+━━━━━━━━━━━━━━━━━━━━━━
+• Generate recovery codes (one-time use)
+• Store hashed recovery codes
+• Allow login with recovery code if authenticator unavailable
+• Invalidate recovery code after use
+• Add secure “Disable 2FA” flow requiring:
+  - Password
+  - OTP OR recovery code
+
+━━━━━━━━━━━━━━━━━━━━━━
+UI / UX FIXES (IMPORTANT)
+━━━━━━━━━━━━━━━━━━━━━━
+1. REVERSE button sizes to normal UI standards.
+2. “Setup 2FA Now” button should be:
+   - Standard height (40–48px)
+   - Standard width (not oversized)
+   - Consistent with platform buttons
+3. QR page buttons should not be larger than primary CTA buttons.
+4. Mobile responsive:
+   - Proper spacing
+   - No oversized elements
+   - Accessible touch targets
+
+━━━━━━━━━━━━━━━━━━━━━━
+BACKEND REQUIREMENTS
+━━━━━━━━━━━━━━━━━━━━━━
+• Add real API endpoints:
+  - POST /2fa/setup
+  - POST /2fa/verify
+  - POST /2fa/disable
+• Enforce auth middleware checks
+• Log all 2FA events securely
+• Fail closed (no bypasses)
+
+━━━━━━━━━━━━━━━━━━━━━━
+FINAL RULE
+━━━━━━━━━━━━━━━━━━━━━━
+If any part of this is simulated, mocked, or fake — REPLACE IT.
+This must behave exactly like real-world financial platform 2FA.
