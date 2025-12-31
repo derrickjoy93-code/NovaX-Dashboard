@@ -1,6 +1,7 @@
 import { AppShell } from "@/components/layout/AppShell";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from "recharts";
+import { cn } from "@/lib/utils";
 
 const data = [
   { name: "Forex", value: 45, color: "#F2994A" },
@@ -98,5 +99,3 @@ function StatRow({ label, value, highlight }: { label: string, value: string, hi
     </div>
   );
 }
-
-import { cn } from "@/lib/utils";

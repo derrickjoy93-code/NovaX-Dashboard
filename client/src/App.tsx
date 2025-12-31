@@ -12,17 +12,23 @@ import ModulesPage from "@/pages/modules";
 import WalletPage from "@/pages/wallet";
 import NotificationsPage from "@/pages/notifications";
 import TradePage from "@/pages/trade";
+import ReportsPage from "@/pages/reports";
+import CalendarPage from "@/pages/calendar";
+import DiscoverPage from "@/pages/discover";
 
 function Router() {
   return (
     <Switch>
       <Route path="/" component={() => <Redirect to="/trade" />} />
       <Route path="/trade" component={TradePage} />
+      <Route path="/discover" component={DiscoverPage} />
       <Route path="/dashboard" component={DashboardPage} />
       <Route path="/analytics" component={AnalyticsPage} />
       <Route path="/modules" component={ModulesPage} />
       <Route path="/wallet" component={WalletPage} />
       <Route path="/notifications" component={NotificationsPage} />
+      <Route path="/reports" component={ReportsPage} />
+      <Route path="/calendar" component={CalendarPage} />
       <Route path="/settings" component={() => <Redirect to="/settings/accounts" />} />
       <Route path="/settings/:tab" component={SettingsPage} />
       <Route path="/alerts" component={AlertsPage} />

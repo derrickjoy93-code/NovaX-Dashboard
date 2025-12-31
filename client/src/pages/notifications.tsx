@@ -1,7 +1,15 @@
 import { AppShell } from "@/components/layout/AppShell";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Bell, Check, Info, AlertTriangle, ChevronRight, Clock, Trash2 } from "lucide-react";
+import { 
+  Bell, 
+  Check, 
+  Info, 
+  AlertTriangle, 
+  ChevronRight, 
+  Clock, 
+  Trash2 
+} from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
@@ -33,7 +41,7 @@ export default function NotificationsPage() {
 
         <div className="space-y-3">
           {notifications.map((n) => (
-            <Card key={n.id} className="bg-[#1a1a1a] border-[#2a2a2a] hover:border-primary/30 transition-all group cursor-pointer overflow-hidden shadow-xl">
+            <Card key={n.id} className="bg-[#1a1a1a] border-[#2a2a2a] hover:border-[#F2994A]/30 transition-all group cursor-pointer overflow-hidden shadow-xl">
               <CardContent className="p-5 flex gap-5 relative">
                 <div className={cn(
                   "p-3 rounded-2xl shrink-0 border transition-transform group-hover:scale-105",
@@ -48,7 +56,7 @@ export default function NotificationsPage() {
                 
                 <div className="flex-1 space-y-1">
                   <div className="flex justify-between items-start">
-                    <h3 className="font-black text-white group-hover:text-primary transition-colors">{n.title}</h3>
+                    <h3 className="font-black text-white group-hover:text-[#F2994A] transition-colors">{n.title}</h3>
                     <div className="flex items-center gap-2 text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
                       <Clock className="w-3 h-3" />
                       {n.time}
@@ -64,7 +72,7 @@ export default function NotificationsPage() {
                     )}>
                       {n.priority} Priority
                     </span>
-                    <button className="text-[10px] font-bold text-primary opacity-0 group-hover:opacity-100 transition-opacity uppercase tracking-tighter flex items-center gap-1">
+                    <button className="text-[10px] font-bold text-[#F2994A] opacity-0 group-hover:opacity-100 transition-opacity uppercase tracking-tighter flex items-center gap-1">
                       View details <ChevronRight className="w-3 h-3" />
                     </button>
                   </div>
