@@ -23,11 +23,11 @@ import { cn } from "@/lib/utils";
 const mainNavigation = [
   { name: "Trade", href: "/trade", icon: LineChart },
   { name: "Discover", href: "/discover", icon: BarChart3 },
-  { name: "Charts", href: "/dashboard", icon: LayoutDashboard }, // Wired to Dashboard
-  { name: "Portfolio", href: "/wallet", icon: Wallet }, // Wired to Wallet
-  { name: "Reports", href: "/analytics", icon: BarChart3 }, // Wired to Analytics
-  { name: "Calendar", href: "/modules", icon: Blocks }, // Wired to Modules for now
-  { name: "All alerts", href: "/notifications", icon: Bell }, // Wired to Notifications
+  { name: "Charts", href: "/dashboard", icon: LayoutDashboard },
+  { name: "Portfolio", href: "/wallet", icon: Wallet },
+  { name: "Reports", href: "/reports", icon: FileText },
+  { name: "Calendar", href: "/calendar", icon: Calendar },
+  { name: "All alerts", href: "/alerts", icon: Bell },
 ];
 
 const bottomNav = [
@@ -65,7 +65,7 @@ export function Sidebar() {
               <div className={cn(
                 "group relative flex flex-col items-center justify-center p-2.5 rounded-lg transition-all cursor-pointer aspect-square",
                 isActive 
-                  ? "text-primary bg-[#F2994A]/10 border border-[#F2994A]/20" 
+                  ? "text-[#F2994A] bg-[#F2994A]/10 border border-[#F2994A]/20" 
                   : "text-muted-foreground hover:text-white hover:bg-[#252525]"
               )}>
                 <item.icon className={cn("w-5 h-5", isActive && "text-[#F2994A]")} />
@@ -88,7 +88,7 @@ export function Sidebar() {
             <Link key={item.name} href={item.href}>
               <div className={cn(
                 "group flex flex-col items-center justify-center p-2.5 rounded-lg text-muted-foreground hover:text-white hover:bg-[#252525] cursor-pointer aspect-square",
-                isActive && "text-primary bg-[#F2994A]/10"
+                isActive && "text-[#F2994A] bg-[#F2994A]/10"
               )}>
                 <item.icon className={cn("w-5 h-5", isActive && "text-[#F2994A]")} />
                 <span className="text-[9px] mt-1 font-bold uppercase tracking-tighter text-center leading-none">

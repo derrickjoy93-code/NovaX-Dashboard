@@ -75,12 +75,12 @@ export default function WalletPage() {
 
         <div className="space-y-4">
           <div className="flex items-center gap-2">
-            <History className="w-4 h-4 text-primary" />
+            <History className="w-4 h-4 text-[#F2994A]" />
             <h2 className="text-sm font-bold uppercase tracking-[0.2em] text-white">Recent Transactions</h2>
           </div>
           <div className="grid gap-3">
             {transactions.map((t) => (
-              <div key={t.id} className="group flex justify-between items-center p-4 bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl hover:border-primary/30 transition-all cursor-pointer">
+              <div key={t.id} className="group flex justify-between items-center p-4 bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl hover:border-[#F2994A]/30 transition-all cursor-pointer">
                 <div className="flex items-center gap-4">
                   <div className={cn(
                     "p-2.5 rounded-lg border",
@@ -89,7 +89,7 @@ export default function WalletPage() {
                     <t.icon className="w-5 h-5" />
                   </div>
                   <div>
-                    <div className="font-bold text-white group-hover:text-primary transition-colors">{t.type}</div>
+                    <div className="font-bold text-white group-hover:text-[#F2994A] transition-colors">{t.type}</div>
                     <div className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mt-0.5">{t.date}</div>
                   </div>
                 </div>
@@ -115,7 +115,7 @@ function ActionButton({ label }: { label: string }) {
   return (
     <button className="w-full text-left p-4 bg-[#252525] hover:bg-[#333] border border-[#333] rounded-xl text-xs font-bold text-white transition-all active:scale-[0.98] flex justify-between items-center group">
       {label}
-      <Plus className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors" />
+      <Plus className="w-4 h-4 text-muted-foreground group-hover:text-[#F2994A] transition-colors" />
     </button>
   );
 }

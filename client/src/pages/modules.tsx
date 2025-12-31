@@ -1,5 +1,6 @@
 import { AppShell } from "@/components/layout/AppShell";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Blocks, Zap, Shield, Cpu, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -28,18 +29,18 @@ export default function ModulesPage() {
                   <div className="flex gap-5">
                     <div className={cn(
                       "p-4 rounded-2xl transition-all shadow-lg group-hover:scale-110",
-                      m.enabled ? "bg-primary/10 text-primary shadow-primary/5" : "bg-[#252525] text-muted-foreground"
+                      m.enabled ? "bg-[#F2994A]/10 text-[#F2994A] shadow-[#F2994A]/5" : "bg-[#252525] text-muted-foreground"
                     )}>
                       <m.icon className="w-8 h-8" />
                     </div>
                     <div className="space-y-1">
-                      <h3 className="text-lg font-black text-white group-hover:text-primary transition-colors">{m.name}</h3>
+                      <h3 className="text-lg font-black text-white group-hover:text-[#F2994A] transition-colors">{m.name}</h3>
                       <p className="text-sm text-muted-foreground leading-relaxed max-w-[280px]">{m.desc}</p>
                     </div>
                   </div>
                   <Switch 
                     defaultChecked={m.enabled} 
-                    className="data-[state=checked]:bg-primary"
+                    className="data-[state=checked]:bg-[#F2994A]"
                   />
                 </div>
                 <div className="px-6 py-3 bg-[#252525]/30 border-t border-[#2a2a2a] flex justify-between items-center">
@@ -47,7 +48,7 @@ export default function ModulesPage() {
                     "text-[10px] font-bold uppercase tracking-widest",
                     m.enabled ? "text-emerald-500" : "text-muted-foreground"
                   )}>{m.status}</span>
-                  <button className="text-[10px] font-black text-primary uppercase tracking-tighter flex items-center gap-1 hover:gap-2 transition-all">
+                  <button className="text-[10px] font-black text-[#F2994A] uppercase tracking-tighter flex items-center gap-1 hover:gap-2 transition-all">
                     Configure <ChevronRight className="w-3 h-3" />
                   </button>
                 </div>
