@@ -23,11 +23,11 @@ import { cn } from "@/lib/utils";
 const mainNavigation = [
   { name: "Trade", href: "/trade", icon: LineChart },
   { name: "Discover", href: "/discover", icon: BarChart3 },
-  { name: "Charts", href: "/charts", icon: LayoutDashboard },
-  { name: "Portfolio", href: "/portfolio", icon: Wallet },
-  { name: "Reports", href: "/reports", icon: FileText },
-  { name: "Calendar", href: "/calendar", icon: Calendar },
-  { name: "All alerts", href: "/alerts", icon: Bell },
+  { name: "Charts", href: "/dashboard", icon: LayoutDashboard }, // Wired to Dashboard
+  { name: "Portfolio", href: "/wallet", icon: Wallet }, // Wired to Wallet
+  { name: "Reports", href: "/analytics", icon: BarChart3 }, // Wired to Analytics
+  { name: "Calendar", href: "/modules", icon: Blocks }, // Wired to Modules for now
+  { name: "All alerts", href: "/notifications", icon: Bell }, // Wired to Notifications
 ];
 
 const bottomNav = [
@@ -59,7 +59,7 @@ export function Sidebar() {
 
       <nav className="flex-1 space-y-1 px-2">
         {mainNavigation.map((item) => {
-          const isActive = location === item.href || (item.href !== '/trade' && location.startsWith(item.href));
+          const isActive = location === item.href;
           return (
             <Link key={item.name} href={item.href}>
               <div className={cn(
@@ -82,16 +82,22 @@ export function Sidebar() {
       </nav>
 
       <div className="mt-auto p-2 space-y-1 border-t border-[#2a2a2a]">
-        {bottomNav.map((item) => (
-          <Link key={item.name} href={item.href}>
-            <div className="group flex flex-col items-center justify-center p-2.5 rounded-lg text-muted-foreground hover:text-white hover:bg-[#252525] cursor-pointer aspect-square">
-              <item.icon className="w-5 h-5" />
-              <span className="text-[9px] mt-1 font-bold uppercase tracking-tighter text-center leading-none">
-                {item.name}
-              </span>
-            </div>
-          </Link>
-        ))}
+        {bottomNav.map((item) => {
+          const isActive = location.startsWith(item.href);
+          return (
+            <Link key={item.name} href={item.href}>
+              <div className={cn(
+                "group flex flex-col items-center justify-center p-2.5 rounded-lg text-muted-foreground hover:text-white hover:bg-[#252525] cursor-pointer aspect-square",
+                isActive && "text-primary bg-[#F2994A]/10"
+              )}>
+                <item.icon className={cn("w-5 h-5", isActive && "text-[#F2994A]")} />
+                <span className="text-[9px] mt-1 font-bold uppercase tracking-tighter text-center leading-none">
+                  {item.name}
+                </span>
+              </div>
+            </Link>
+          );
+        })}
       </div>
     </div>
   );

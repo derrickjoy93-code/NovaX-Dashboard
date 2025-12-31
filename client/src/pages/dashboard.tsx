@@ -1,6 +1,14 @@
 import { AppShell } from "@/components/layout/AppShell";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
+import { 
+  TrendingUp, 
+  TrendingDown, 
+  DollarSign, 
+  Activity,
+  ArrowUpRight,
+  ArrowDownLeft
+} from "lucide-react";
 
 const data = [
   { name: "Mon", value: 4000 },
@@ -23,20 +31,24 @@ export default function DashboardPage() {
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <Card className="bg-[#1a1a1a] border-[#2a2a2a] shadow-2xl">
-            <CardHeader className="pb-2">
+            <CardHeader className="pb-2 flex flex-row items-center justify-between space-y-0">
               <CardTitle className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Equity</CardTitle>
+              <DollarSign className="h-4 w-4 text-primary" />
             </CardHeader>
             <CardContent>
               <div className="text-3xl font-black text-white">$42,350.00</div>
               <div className="flex items-center gap-1 mt-1 text-xs font-bold text-emerald-500">
+                <TrendingUp className="h-3 w-3" />
                 <span>+12.5%</span>
-                <span className="text-muted-foreground font-medium text-[10px] uppercase">vs last month</span>
+                <span className="text-muted-foreground font-medium text-[10px] uppercase ml-1">vs last month</span>
               </div>
             </CardContent>
           </Card>
+          
           <Card className="bg-[#1a1a1a] border-[#2a2a2a] shadow-2xl">
-            <CardHeader className="pb-2">
+            <CardHeader className="pb-2 flex flex-row items-center justify-between space-y-0">
               <CardTitle className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Active Trades</CardTitle>
+              <Activity className="h-4 w-4 text-primary" />
             </CardHeader>
             <CardContent>
               <div className="text-3xl font-black text-white">12</div>
@@ -45,15 +57,17 @@ export default function DashboardPage() {
               </div>
             </CardContent>
           </Card>
+
           <Card className="bg-[#1a1a1a] border-[#2a2a2a] shadow-2xl">
-            <CardHeader className="pb-2">
+            <CardHeader className="pb-2 flex flex-row items-center justify-between space-y-0">
               <CardTitle className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">PnL (Today)</CardTitle>
+              <TrendingUp className="h-4 w-4 text-emerald-500" />
             </CardHeader>
             <CardContent>
               <div className="text-3xl font-black text-emerald-500">+$1,240.50</div>
               <div className="flex items-center gap-1 mt-1 text-xs font-bold text-emerald-500">
                 <span>↑ 3.2%</span>
-                <span className="text-muted-foreground font-medium text-[10px] uppercase">daily profit</span>
+                <span className="text-muted-foreground font-medium text-[10px] uppercase ml-1">daily profit</span>
               </div>
             </CardContent>
           </Card>
