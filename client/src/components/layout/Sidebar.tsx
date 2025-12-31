@@ -18,6 +18,10 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
+interface SidebarProps {
+  theme?: 'dark' | 'light';
+}
+
 const mainNavigation = [
   { name: "Discover", href: "/discover", icon: BarChart3 },
   { name: "Portfolio", href: "/wallet", icon: Wallet },
@@ -44,7 +48,7 @@ const settingsNavigation = [
   { name: "Platform settings", href: "/settings/platform", icon: Settings },
 ];
 
-export function Sidebar() {
+export function Sidebar({ theme = 'dark' }: SidebarProps) {
   const [location] = useLocation();
 
   const handleChatClick = () => {
@@ -52,7 +56,10 @@ export function Sidebar() {
   };
 
   return (
-    <div className="w-16 md:w-20 flex flex-col border-r border-[#2a2a2a] bg-[#1a1a1a] h-full z-50">
+    <div className={cn(
+      "w-16 md:w-20 flex flex-col border-r h-full z-50 transition-colors duration-300",
+      theme === 'dark' ? "bg-[#1a1a1a] border-[#2a2a2a]" : "bg-white border-[#eee]"
+    )}>
       <div className="p-4 mb-4 flex justify-center">
         <div className="w-8 h-8 rounded bg-[#F2994A] flex items-center justify-center text-black font-bold font-display shadow-lg shadow-primary/10">
           N
@@ -68,7 +75,10 @@ export function Sidebar() {
                 "group relative flex flex-col items-center justify-center p-2.5 rounded-lg transition-all cursor-pointer aspect-square",
                 isActive 
                   ? "text-[#F2994A] bg-[#F2994A]/10 border border-[#F2994A]/20" 
-                  : "text-muted-foreground hover:text-white hover:bg-[#252525]"
+                  : cn(
+                      "text-muted-foreground transition-colors duration-200",
+                      theme === 'dark' ? "hover:text-white hover:bg-[#252525]" : "hover:text-black hover:bg-slate-100"
+                    )
               )}>
                 <item.icon className={cn("w-5 h-5", isActive && "text-[#F2994A]")} />
                 <span className="text-[9px] mt-1 font-bold uppercase tracking-tighter text-center leading-none">
@@ -83,7 +93,10 @@ export function Sidebar() {
         })}
       </nav>
 
-      <div className="mt-auto p-2 space-y-1 border-t border-[#2a2a2a]">
+      <div className={cn(
+        "mt-auto p-2 space-y-1 border-t transition-colors duration-300",
+        theme === 'dark' ? "border-[#2a2a2a]" : "border-[#eee]"
+      )}>
         {bottomNav.map((item) => {
           const isActive = item.href ? location.startsWith(item.href) : false;
           
@@ -91,8 +104,10 @@ export function Sidebar() {
             <div 
               onClick={item.type === 'chat' ? handleChatClick : undefined}
               className={cn(
-                "group flex flex-col items-center justify-center p-2.5 rounded-lg text-muted-foreground hover:text-white hover:bg-[#252525] cursor-pointer aspect-square",
-                isActive && "text-primary bg-[#F2994A]/10"
+                "group flex flex-col items-center justify-center p-2.5 rounded-lg text-muted-foreground cursor-pointer aspect-square transition-colors",
+                isActive 
+                  ? "text-[#F2994A] bg-[#F2994A]/10" 
+                  : theme === 'dark' ? "hover:text-white hover:bg-[#252525]" : "hover:text-black hover:bg-slate-100"
               )}
             >
               <item.icon className={cn("w-5 h-5", isActive && "text-[#F2994A]")} />

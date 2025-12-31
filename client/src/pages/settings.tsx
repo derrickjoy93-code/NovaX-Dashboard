@@ -17,12 +17,19 @@ import {
   CheckCircle2,
   AlertTriangle,
   LogOut,
-  Globe
+  Globe,
+  Monitor,
+  Search,
+  Filter,
+  Calendar,
+  ChevronDown,
+  X
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
 import { Switch } from "@/components/ui/switch";
+import { Input } from "@/components/ui/input";
 
 export default function SettingsPage() {
   const { tab } = useParams();
@@ -50,7 +57,7 @@ function MyAccountsTab() {
   const [activeSubTab, setActiveSubTab] = useState<'live' | 'demo'>('demo');
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 animate-in fade-in duration-500">
       <div className="flex gap-2">
         <button 
           onClick={() => setActiveSubTab('live')}
@@ -75,7 +82,7 @@ function MyAccountsTab() {
       {activeSubTab === 'live' ? (
         <div className="bg-white rounded-xl p-8 border border-black/5 flex flex-col items-center justify-between">
           <div className="w-full flex justify-between items-center mb-12">
-            <h2 className="text-xl font-bold text-black">Account status</h2>
+            <h2 className="text-xl font-bold text-black font-display">Account status</h2>
             <div className="flex items-center gap-2 bg-rose-50 text-rose-500 px-3 py-1.5 rounded-md border border-rose-100">
               <AlertTriangle className="w-4 h-4" />
               <span className="text-xs font-bold uppercase tracking-tight">Not verified</span>
@@ -136,11 +143,11 @@ function MyAccountsTab() {
 
 function PersonalDetailsTab() {
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 animate-in fade-in duration-500">
       <div className="bg-white rounded-xl p-8 border border-black/5 relative overflow-hidden">
         <div className="flex justify-between items-start mb-4">
           <div className="space-y-2">
-            <h2 className="text-xl font-bold text-black">Personal details</h2>
+            <h2 className="text-xl font-bold text-black font-display">Personal details</h2>
             <p className="text-sm text-muted-foreground max-w-md">
               This is the information you provided during registration. To update this information please <span className="text-primary font-bold cursor-pointer hover:underline">contact support.</span>
             </p>
@@ -159,7 +166,7 @@ function PersonalDetailsTab() {
 
       <div className="bg-white rounded-xl p-8 border border-black/5 flex justify-between items-center group cursor-pointer hover:bg-slate-50 transition-colors">
         <div className="space-y-1">
-          <h2 className="text-xl font-bold text-black">Closing your account?</h2>
+          <h2 className="text-xl font-bold text-black font-display">Closing your account?</h2>
           <div className="flex items-start gap-3 mt-4 bg-slate-50 p-6 rounded-xl border border-slate-100">
             <AlertCircle className="w-5 h-5 text-slate-400 mt-0.5" />
             <div className="text-xs text-muted-foreground space-y-3 leading-relaxed">
@@ -182,58 +189,181 @@ function PersonalDetailsTab() {
 
 function ChangePasswordTab() {
   return (
-    <div className="bg-white rounded-xl p-8 border border-black/5">
-      <h2 className="text-xl font-bold text-black mb-6">Change password</h2>
+    <div className="bg-white rounded-xl p-8 border border-black/5 animate-in fade-in duration-500">
+      <h2 className="text-xl font-bold text-black font-display mb-6">Change password</h2>
       <div className="space-y-4 max-w-md">
         <div className="space-y-2">
           <label className="text-[10px] font-bold uppercase tracking-tight text-muted-foreground">Current password</label>
-          <input type="password" placeholder="••••••••" className="w-full bg-[#f8f9fa] border border-black/5 rounded-lg p-3 text-sm focus:outline-none focus:border-primary/30" />
+          <input type="password" placeholder="••••••••" className="w-full bg-[#f8f9fa] border border-black/5 rounded-lg p-3 text-sm focus:outline-none focus:border-primary/30 transition-all" />
         </div>
         <div className="space-y-2">
           <label className="text-[10px] font-bold uppercase tracking-tight text-muted-foreground">New password</label>
-          <input type="password" className="w-full bg-[#f8f9fa] border border-black/5 rounded-lg p-3 text-sm focus:outline-none focus:border-primary/30" />
+          <input type="password" className="w-full bg-[#f8f9fa] border border-black/5 rounded-lg p-3 text-sm focus:outline-none focus:border-primary/30 transition-all" />
         </div>
         <div className="space-y-2">
           <label className="text-[10px] font-bold uppercase tracking-tight text-muted-foreground">Confirm new password</label>
-          <input type="password" className="w-full bg-[#f8f9fa] border border-black/5 rounded-lg p-3 text-sm focus:outline-none focus:border-primary/30" />
+          <input type="password" className="w-full bg-[#f8f9fa] border border-black/5 rounded-lg p-3 text-sm focus:outline-none focus:border-primary/30 transition-all" />
         </div>
-        <Button className="w-full mt-4 bg-primary text-black font-bold h-12 uppercase text-xs tracking-widest">Update password</Button>
+        <Button className="w-full mt-4 bg-primary text-black font-bold h-12 uppercase text-xs tracking-widest hover:bg-primary/90">Update password</Button>
       </div>
     </div>
   );
 }
 
 function TwoFactorAuthTab() {
-  return (
-    <div className="bg-white rounded-xl p-8 border border-black/5">
-      <div className="flex items-start justify-between mb-8">
-        <div className="space-y-2">
-          <h2 className="text-xl font-bold text-black">Two-Factor Authentication</h2>
-          <div className="flex items-center gap-2 text-rose-500 font-bold text-[10px] uppercase tracking-tight">
-            <AlertCircle className="w-3.5 h-3.5" />
-            Account is not secure
-          </div>
-        </div>
-        <ShieldCheck className="w-10 h-10 text-slate-200" />
-      </div>
-      
-      <p className="text-sm text-muted-foreground mb-8 max-w-lg leading-relaxed">
-        Two-factor authentication (2FA) adds an extra layer of security to your account. To log in, you will need to enter your password and a unique code generated by an app on your mobile device.
-      </p>
+  const [step, setStep] = useState(0);
 
-      <Button className="bg-primary text-black font-bold px-8 uppercase text-xs tracking-widest h-12">Enable 2FA</Button>
+  const renderStep = () => {
+    switch(step) {
+      case 0:
+        return (
+          <div className="space-y-8 animate-in fade-in duration-500">
+            <div className="flex items-center gap-6">
+              <div className="w-16 h-16 bg-[#F2994A]/10 rounded-2xl flex items-center justify-center border border-[#F2994A]/20">
+                <ShieldCheck className="w-8 h-8 text-[#F2994A]" />
+              </div>
+              <h2 className="text-2xl font-bold text-black font-display">How Two-Factor authentication works</h2>
+            </div>
+            
+            <p className="text-sm text-muted-foreground leading-relaxed max-w-xl">
+              We recommend to enable two-factor authentication (2FA) to protect your account in case someone gets your password.
+            </p>
+
+            <ul className="space-y-6">
+              <li className="flex items-start gap-3">
+                <div className="w-1.5 h-1.5 rounded-full bg-slate-300 mt-2 shrink-0" />
+                <p className="text-sm text-[#444] font-medium leading-relaxed">When logging in, you will need to provide an extra code after your password</p>
+              </li>
+              <li className="flex items-start gap-3">
+                <div className="w-1.5 h-1.5 rounded-full bg-slate-300 mt-2 shrink-0" />
+                <p className="text-sm text-[#444] font-medium leading-relaxed">Your code will be generated in a separate authenticator app</p>
+              </li>
+              <li className="flex items-start gap-3">
+                <div className="w-1.5 h-1.5 rounded-full bg-slate-300 mt-2 shrink-0" />
+                <p className="text-sm text-[#444] font-medium leading-relaxed">Once you enter the code, we'll know it's really you</p>
+              </li>
+            </ul>
+
+            <Button 
+              onClick={() => setStep(1)}
+              className="bg-[#F2994A]/90 text-white font-bold px-8 h-12 hover:bg-[#F2994A]"
+            >
+              Get the 2FA app
+            </Button>
+          </div>
+        );
+      case 1:
+        return (
+          <div className="space-y-8 animate-in slide-in-from-right-8 duration-500">
+            <h2 className="text-2xl font-bold text-black font-display">1. Install 2FA app</h2>
+            <p className="text-sm text-muted-foreground">Please, install Google Authenticator on your phone</p>
+            
+            <div className="grid grid-cols-2 gap-6">
+              <div className="bg-slate-50 p-6 rounded-2xl border border-slate-100 flex flex-col items-center gap-6">
+                <div className="bg-white p-2 rounded-lg shadow-sm border border-slate-100">
+                  <div className="w-32 h-32 bg-slate-100 flex items-center justify-center font-mono text-[10px] text-slate-400">QR CODE</div>
+                </div>
+                <div className="w-full bg-black rounded-lg py-2.5 flex items-center justify-center gap-2 text-white font-bold text-xs uppercase cursor-pointer hover:bg-black/90 transition-colors">
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  App Store
+                </div>
+              </div>
+              <div className="bg-slate-50 p-6 rounded-2xl border border-slate-100 flex flex-col items-center gap-6">
+                <div className="bg-white p-2 rounded-lg shadow-sm border border-slate-100">
+                  <div className="w-32 h-32 bg-slate-100 flex items-center justify-center font-mono text-[10px] text-slate-400">QR CODE</div>
+                </div>
+                <div className="w-full bg-black rounded-lg py-2.5 flex items-center justify-center gap-2 text-white font-bold text-xs uppercase cursor-pointer hover:bg-black/90 transition-colors">
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  Google Play
+                </div>
+              </div>
+            </div>
+
+            <Button 
+              onClick={() => setStep(2)}
+              className="bg-[#F2994A]/90 text-white font-bold px-8 h-12 hover:bg-[#F2994A]"
+            >
+              I have the app
+            </Button>
+          </div>
+        );
+      case 2:
+        return (
+          <div className="space-y-8 animate-in slide-in-from-right-8 duration-500">
+            <h2 className="text-2xl font-bold text-black font-display">2. Scan the QR code</h2>
+            <p className="text-sm text-muted-foreground">Launch Google Authenticator app on your phone and scan QR code.</p>
+            
+            <div className="bg-slate-100/50 p-8 rounded-2xl flex items-center gap-8 border border-slate-200/50">
+              <div className="bg-white p-2 rounded-lg shadow-sm border border-slate-100">
+                <div className="w-32 h-32 bg-slate-100 flex items-center justify-center font-mono text-[10px] text-slate-400">QR CODE</div>
+              </div>
+              <div className="flex-1 space-y-4">
+                <div className="space-y-1">
+                  <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Or enter code manually</label>
+                  <div className="flex items-center justify-between p-3 bg-white border border-slate-200 rounded-lg group hover:border-primary/30 transition-all">
+                    <span className="text-sm font-mono font-bold text-black tracking-widest">DO3G3TM7RMUOJSOX</span>
+                    <LogOut className="w-4 h-4 text-slate-300 cursor-pointer hover:text-primary transition-colors rotate-180" />
+                  </div>
+                </div>
+                <p className="text-[10px] text-muted-foreground leading-relaxed italic">
+                  Please, backup this key to restore 2FA if you lose access to Google Authenticator app.
+                </p>
+              </div>
+            </div>
+
+            <Button 
+              onClick={() => setStep(3)}
+              className="bg-[#F2994A]/90 text-white font-bold px-12 h-12 hover:bg-[#F2994A]"
+            >
+              Next
+            </Button>
+          </div>
+        );
+      case 3:
+        return (
+          <div className="space-y-8 animate-in slide-in-from-right-8 duration-500">
+            <h2 className="text-2xl font-bold text-black font-display">3. Secure your account</h2>
+            <p className="text-sm text-muted-foreground leading-relaxed">
+              Once you enable this feature, you will need your security app every time you log in.
+            </p>
+            
+            <div className="space-y-6">
+              <div className="space-y-2">
+                <label className="text-[11px] font-bold text-[#333] tracking-tight">Enter the 6-digits code from your 2FA app.</label>
+                <div className="relative">
+                  <Input 
+                    placeholder="Code" 
+                    className="h-14 bg-white border-slate-200 text-lg font-mono tracking-[0.5em] pl-4 focus:ring-primary/20" 
+                  />
+                  <X className="w-4 h-4 text-slate-300 absolute right-4 top-5 cursor-pointer hover:text-black" />
+                </div>
+                <p className="text-[10px] text-muted-foreground">A new code is generated every 30 seconds.</p>
+              </div>
+
+              <Button disabled className="w-40 h-12 bg-slate-100 text-slate-400 font-bold border-none cursor-not-allowed">
+                Enable 2FA
+              </Button>
+            </div>
+          </div>
+        );
+    }
+  };
+
+  return (
+    <div className="bg-white rounded-xl p-12 border border-black/5 min-h-[500px] flex flex-col justify-center">
+      {renderStep()}
     </div>
   );
 }
 
 function ApiIntegrationsTab() {
   return (
-    <div className="bg-white rounded-xl p-8 border border-black/5">
+    <div className="bg-white rounded-xl p-8 border border-black/5 animate-in fade-in duration-500">
       <div className="mb-10">
         <div className="w-12 h-12 bg-amber-50 rounded-lg flex items-center justify-center mb-6">
           <Blocks className="w-6 h-6 text-amber-600" />
         </div>
-        <h2 className="text-xl font-bold text-black mb-2">API integrations</h2>
+        <h2 className="text-xl font-bold text-black font-display mb-2">API integrations</h2>
         <p className="text-sm text-muted-foreground leading-relaxed">
           You can generate API key with Trade permission only.
         </p>
@@ -248,8 +378,8 @@ function ApiIntegrationsTab() {
 
 function DeviceActivityTab() {
   return (
-    <div className="bg-white rounded-xl p-8 border border-black/5">
-      <h2 className="text-xl font-bold text-black mb-1">Device activity</h2>
+    <div className="bg-white rounded-xl p-8 border border-black/5 animate-in fade-in duration-500">
+      <h2 className="text-xl font-bold text-black font-display mb-1">Device activity</h2>
       <p className="text-xs text-muted-foreground font-bold uppercase tracking-tight mt-6 mb-4">Active sessions</p>
 
       <div className="bg-[#f8f9fa] rounded-xl p-4 flex items-center justify-between group cursor-pointer hover:bg-slate-50 transition-all border border-black/5">
@@ -280,8 +410,8 @@ function DeviceActivityTab() {
 
 function NotificationsTab() {
   return (
-    <div className="space-y-6">
-      <h2 className="text-xl font-bold text-black">Notifications</h2>
+    <div className="space-y-6 animate-in fade-in duration-500">
+      <h2 className="text-xl font-bold text-black font-display">Notifications</h2>
       
       <NotificationSection title="Marketing">
         <NotificationItem 
@@ -340,7 +470,7 @@ function NotificationsTab() {
 
 function PlatformSettingsTab() {
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 animate-in fade-in duration-500">
       <PlatformCard title="Display settings" desc="Language settings will be applied for all capital.com apps.">
         <div className="flex flex-col gap-2 mt-4">
           <label className="text-[10px] font-bold text-slate-400 uppercase tracking-tight">Language</label>
@@ -396,7 +526,7 @@ function PlatformSettingsTab() {
 function StatItem({ label, value, valueClassName }: { label: string, value: string, valueClassName?: string }) {
   return (
     <div className="space-y-1">
-      <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-tight block">{label}</span>
+      <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-tight block font-display">{label}</span>
       <span className={cn("text-xs font-black text-black", valueClassName)}>{value}</span>
     </div>
   );
@@ -405,7 +535,7 @@ function StatItem({ label, value, valueClassName }: { label: string, value: stri
 function DetailField({ label, value }: { label: string, value: string }) {
   return (
     <div className="space-y-2">
-      <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-tight block">{label}</label>
+      <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-tight block font-display">{label}</label>
       <div className="bg-[#f8f9fa] border border-black/5 rounded-lg p-3 text-sm text-[#444] font-medium leading-relaxed">
         {value}
       </div>
@@ -416,7 +546,7 @@ function DetailField({ label, value }: { label: string, value: string }) {
 function NotificationSection({ title, children }: { title: string, children: React.ReactNode }) {
   return (
     <div className="space-y-3 pt-4">
-      <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest px-1">{title}</h3>
+      <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest px-1 font-display">{title}</h3>
       <div className="space-y-1">{children}</div>
     </div>
   );
@@ -429,7 +559,7 @@ function NotificationItem({ title, desc, disabled }: { title: string, desc: stri
       disabled && "opacity-60"
     )}>
       <div className="space-y-1">
-        <h4 className="font-bold text-sm text-black">{title}</h4>
+        <h4 className="font-bold text-sm text-black font-display">{title}</h4>
         <p className="text-[10px] text-muted-foreground leading-relaxed">{desc}</p>
       </div>
       <div className="flex items-center gap-6">
@@ -452,31 +582,12 @@ function NotificationItem({ title, desc, disabled }: { title: string, desc: stri
 
 function PlatformCard({ title, desc, children }: { title: string, desc: string, children: React.ReactNode }) {
   return (
-    <div className="bg-[#f8f9fa] rounded-xl p-8 border border-black/5">
+    <div className="bg-[#f8f9fa] rounded-xl p-8 border border-black/5 transition-all">
       <div className="space-y-1 mb-2">
-        <h2 className="text-xl font-bold text-black">{title}</h2>
+        <h2 className="text-xl font-bold text-black font-display">{title}</h2>
         <p className="text-xs text-muted-foreground leading-relaxed">{desc}</p>
       </div>
       {children}
     </div>
-  );
-}
-
-function ChevronDown(props: any) {
-  return (
-    <svg 
-      {...props} 
-      xmlns="http://www.w3.org/2000/svg" 
-      width="24" 
-      height="24" 
-      viewBox="0 0 24 24" 
-      fill="none" 
-      stroke="currentColor" 
-      strokeWidth="2" 
-      strokeLinecap="round" 
-      strokeLinejoin="round"
-    >
-      <path d="m6 9 6 6 6-6"/>
-    </svg>
   );
 }
