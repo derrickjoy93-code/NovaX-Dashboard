@@ -29,7 +29,7 @@ const mainNavigation = [
 ];
 
 const bottomNav = [
-  { name: "Live Chat", href: "/chat", icon: MessageSquare },
+  { name: "Live Chat", type: "chat", icon: MessageSquare },
   { name: "Settings", href: "/settings/accounts", icon: Settings },
 ];
 
@@ -46,6 +46,10 @@ const settingsNavigation = [
 
 export function Sidebar() {
   const [location] = useLocation();
+
+  const handleChatClick = () => {
+    window.dispatchEvent(new CustomEvent('open-nova-chat'));
+  };
 
   return (
     <div className="w-16 md:w-20 flex flex-col border-r border-[#2a2a2a] bg-[#1a1a1a] h-full z-50">
@@ -81,19 +85,27 @@ export function Sidebar() {
 
       <div className="mt-auto p-2 space-y-1 border-t border-[#2a2a2a]">
         {bottomNav.map((item) => {
-          const isActive = location.startsWith(item.href);
-          return (
-            <Link key={item.name} href={item.href}>
-              <div className={cn(
+          const isActive = item.href ? location.startsWith(item.href) : false;
+          
+          const Content = (
+            <div 
+              onClick={item.type === 'chat' ? handleChatClick : undefined}
+              className={cn(
                 "group flex flex-col items-center justify-center p-2.5 rounded-lg text-muted-foreground hover:text-white hover:bg-[#252525] cursor-pointer aspect-square",
                 isActive && "text-primary bg-[#F2994A]/10"
-              )}>
-                <item.icon className={cn("w-5 h-5", isActive && "text-[#F2994A]")} />
-                <span className="text-[9px] mt-1 font-bold uppercase tracking-tighter text-center leading-none">
-                  {item.name}
-                </span>
-              </div>
-            </Link>
+              )}
+            >
+              <item.icon className={cn("w-5 h-5", isActive && "text-[#F2994A]")} />
+              <span className="text-[9px] mt-1 font-bold uppercase tracking-tighter text-center leading-none">
+                {item.name}
+              </span>
+            </div>
+          );
+
+          return item.href ? (
+            <Link key={item.name} href={item.href}>{Content}</Link>
+          ) : (
+            <div key={item.name}>{Content}</div>
           );
         })}
       </div>
