@@ -11,11 +11,13 @@ import AnalyticsPage from "@/pages/analytics";
 import ModulesPage from "@/pages/modules";
 import WalletPage from "@/pages/wallet";
 import NotificationsPage from "@/pages/notifications";
+import TradePage from "@/pages/trade";
 
 function Router() {
   return (
     <Switch>
-      <Route path="/" component={() => <Redirect to="/dashboard" />} />
+      <Route path="/" component={() => <Redirect to="/trade" />} />
+      <Route path="/trade" component={TradePage} />
       <Route path="/dashboard" component={DashboardPage} />
       <Route path="/analytics" component={AnalyticsPage} />
       <Route path="/modules" component={ModulesPage} />
