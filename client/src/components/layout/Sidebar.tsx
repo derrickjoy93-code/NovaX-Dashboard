@@ -1,4 +1,3 @@
-import { AppShell } from "@/components/layout/AppShell";
 import { Link, useLocation } from "wouter";
 import { 
   LineChart, 
@@ -12,11 +11,16 @@ import {
   LogOut,
   ChevronRight,
   TrendingUp,
-  FileText
+  FileText,
+  User,
+  Lock,
+  ShieldCheck,
+  Blocks,
+  Smartphone
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-const navigation = [
+const mainNavigation = [
   { name: "Trade", href: "/trade", icon: LineChart },
   { name: "Discover", href: "/discover", icon: BarChart3 },
   { name: "Charts", href: "/charts", icon: LayoutDashboard },
@@ -31,6 +35,17 @@ const bottomNav = [
   { name: "Settings", href: "/settings/accounts", icon: Settings },
 ];
 
+const settingsNavigation = [
+  { name: "My accounts", href: "/settings/accounts", icon: Wallet },
+  { name: "Personal details", href: "/settings/personal", icon: User },
+  { name: "Change password", href: "/settings/password", icon: Lock },
+  { name: "Two-Factor Auth", href: "/settings/2fa", icon: ShieldCheck, alert: "Account is not secure" },
+  { name: "API integrations", href: "/settings/api", icon: Blocks },
+  { name: "Device activity", href: "/settings/devices", icon: Smartphone },
+  { name: "Notifications", href: "/settings/notifications", icon: Bell },
+  { name: "Platform settings", href: "/settings/platform", icon: Settings },
+];
+
 export function Sidebar() {
   const [location] = useLocation();
 
@@ -43,7 +58,7 @@ export function Sidebar() {
       </div>
 
       <nav className="flex-1 space-y-1 px-2">
-        {navigation.map((item) => {
+        {mainNavigation.map((item) => {
           const isActive = location === item.href || (item.href !== '/trade' && location.startsWith(item.href));
           return (
             <Link key={item.name} href={item.href}>
@@ -78,6 +93,46 @@ export function Sidebar() {
           </Link>
         ))}
       </div>
+    </div>
+  );
+}
+
+export function SettingsSidebar() {
+  const [location] = useLocation();
+
+  return (
+    <div className="w-64 flex flex-col border-r border-[#2a2a2a] bg-[#1a1a1a] h-full">
+      <div className="p-6 border-b border-[#2a2a2a]">
+        <h2 className="text-lg font-display font-bold tracking-tight text-white uppercase">Settings</h2>
+      </div>
+      <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
+        {settingsNavigation.map((item) => {
+          const isActive = location === item.href || (item.href === '/settings/accounts' && location === '/settings');
+          return (
+            <Link key={item.name} href={item.href} className={cn(
+                  "group flex items-center px-3 py-2.5 text-sm font-medium rounded-md transition-all cursor-pointer",
+                  isActive
+                    ? "bg-[#F2994A]/10 text-[#F2994A] border border-[#F2994A]/20 shadow-lg shadow-primary/5"
+                    : "text-muted-foreground hover:bg-[#252525] hover:text-white"
+                )}>
+                <item.icon
+                  className={cn(
+                    "mr-3 h-4.5 w-4.5 flex-shrink-0 transition-colors",
+                    isActive ? "text-[#F2994A]" : "text-muted-foreground group-hover:text-white"
+                  )}
+                />
+                <div className="flex flex-col">
+                  <span className="font-bold tracking-tight">{item.name}</span>
+                  {item.alert && (
+                    <span className="text-[10px] text-rose-500 font-bold mt-0.5 uppercase">
+                      {item.alert}
+                    </span>
+                  )}
+                </div>
+            </Link>
+          );
+        })}
+      </nav>
     </div>
   );
 }
