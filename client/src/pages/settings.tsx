@@ -1,564 +1,482 @@
+import { useParams, Link } from "wouter";
 import { AppShell } from "@/components/layout/AppShell";
 import { SettingsSidebar } from "@/components/layout/Sidebar";
-import { AccountCard } from "@/components/ui/account-card";
-import { Button } from "@/components/ui/button";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { Switch } from "@/components/ui/switch";
 import { 
-  PlusCircle, 
-  X, 
+  Wallet, 
+  User, 
+  Lock, 
+  ShieldCheck, 
+  Blocks, 
   Smartphone, 
-  Globe, 
-  Trash2, 
-  QrCode, 
-  Copy, 
-  CheckCircle2, 
-  ArrowLeft,
-  Shield,
-  Monitor,
-  Laptop,
-  Search,
-  Download,
-  Calendar,
-  Filter,
-  History,
-  ShieldAlert,
-  BellRing,
-  VolumeX,
-  User,
-  Eye,
-  Languages,
-  Database,
-  Volume2,
-  Clock,
-  Key,
-  LogOut,
-  ChevronRight,
-  Menu,
+  Bell, 
+  Settings,
   AlertCircle,
-  Pencil
+  ChevronRight,
+  Plus,
+  ExternalLink,
+  CheckCircle2,
+  AlertTriangle,
+  LogOut,
+  Globe
 } from "lucide-react";
-import { getDashboardData, type UserAccount } from "@/lib/mock-api";
-import { useEffect, useState, useCallback, useMemo, useRef } from "react";
-import { Link, useRoute, useLocation } from "wouter";
-import { Input } from "@/components/ui/input";
-import { toast } from "sonner";
-import { 
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter
-} from "@/components/ui/dialog";
-import { ErrorBoundary } from "@/components/error-boundary";
-import { authenticator } from 'otplib';
-import QRCode from 'qrcode';
-
-// Browser-safe configuration
-authenticator.options = { 
-  window: 1,
-  step: 30
-};
-
-// Simulation helpers
-const mockDevices = [
-  { id: 1, device: "MacBook Pro", browser: "Chrome", loc: "London, UK", ip: "192.168.1.1", time: "Just now", status: "Active", icon: Laptop, geo: { lat: 51.5074, lng: -0.1278 } },
-  { id: 2, device: "iPhone 15", browser: "App", loc: "London, UK", ip: "172.16.0.4", time: "2h ago", status: "Active", icon: Smartphone, geo: { lat: 51.5074, lng: -0.1278 } },
-  { id: 3, device: "Windows PC", browser: "Firefox", loc: "New York, US", ip: "98.12.3.44", time: "Oct 24", status: "Logged Out", icon: Monitor, geo: { lat: 40.7128, lng: -74.0060 } },
-];
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { useState } from "react";
+import { Switch } from "@/components/ui/switch";
 
 export default function SettingsPage() {
-  const [accounts, setAccounts] = useState<UserAccount[]>([]);
-  const [location, setLocation] = useLocation();
-  const [, params] = useRoute("/settings/:tab");
-  const currentTab = params?.tab || "accounts";
-  
-  // LocalStorage Persistence
-  const [is2FAEnabled, setIs2FAEnabled] = useState(() => {
-    return localStorage.getItem("nova_2fa") === "true";
-  });
-  
-  const [notifications, setNotifications] = useState(() => {
-    const saved = localStorage.getItem("nova_notifications");
-    return saved ? JSON.parse(saved) : {
-      price: { email: true, push: true, sms: false },
-      security: { email: true, push: true, sms: true },
-      updates: { email: false, push: true, sms: false }
-    };
-  });
-
-  const [platformSettings, setPlatformSettings] = useState(() => {
-    const saved = localStorage.getItem("nova_platform");
-    return saved ? JSON.parse(saved) : { theme: "dark", lang: "en", timezone: "utc", currency: "gbp", sessionTimeout: "30" };
-  });
-
-  // UI States
-  const [show2FASetup, setShow2FASetup] = useState(false);
-  const [setupStep, setSetupStep] = useState(1);
-  const [otp, setOtp] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [showDisable2FAModal, setShowDisable2FAModal] = useState(false);
-  const [devices, setDevices] = useState(mockDevices);
-
-  // 2FA Real States
-  const [secret, setSecret] = useState("");
-  const [qrCodeUrl, setQrCodeUrl] = useState("");
-
-  const generate2FA = useCallback(async () => {
-    try {
-      console.log("[2FA] Starting generation...");
-      // Generate a fresh secret
-      const newSecret = authenticator.generateSecret(20);
-      const otpauth = authenticator.keyuri('AlexNova', 'NovaX', newSecret);
-      
-      // Generate QR Code data URL
-      const url = await QRCode.toDataURL(otpauth, {
-        margin: 2,
-        scale: 10,
-        color: {
-          dark: '#000000',
-          light: '#ffffff'
-        }
-      });
-      
-      setSecret(newSecret);
-      setQrCodeUrl(url);
-      console.log("[2FA] Generation successful. Secret:", newSecret);
-    } catch (error) {
-      console.error("[2FA] Generation error:", error);
-      toast.error("Security initialization failed. Please try again.");
-    }
-  }, []);
-
-  useEffect(() => {
-    // Only generate when setup starts and we don't have a secret yet
-    if (show2FASetup && setupStep === 1 && !secret) {
-      generate2FA();
-    }
-  }, [show2FASetup, setupStep, secret, generate2FA]);
-
-  // WebSocket Simulation
-  useEffect(() => {
-    const interval = setInterval(() => {
-      const newEvent = {
-        id: Date.now(),
-        device: "Edge on Android",
-        browser: "Edge",
-        loc: "Paris, FR",
-        ip: `${Math.floor(Math.random()*255)}.${Math.floor(Math.random()*255)}.1.1`,
-        time: "Just now",
-        status: "Active",
-        icon: Globe,
-        geo: { lat: 48.8566, lng: 2.3522 }
-      };
-      setDevices(prev => [newEvent, ...prev.slice(0, 4)]);
-    }, 60000);
-    return () => clearInterval(interval);
-  }, []);
-
-  // Keyboard Shortcuts
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
-        e.preventDefault();
-        toast.info("Global search activated");
-      }
-      if (e.key === 'Escape') {
-        setShow2FASetup(false);
-        setIsMobileMenuOpen(false);
-        setShowDisable2FAModal(false);
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
-
-  useEffect(() => {
-    getDashboardData().then(data => setAccounts(data.accounts));
-  }, []);
-
-  // Debounced Auto-save
-  const debounceTimer = useRef<NodeJS.Timeout | null>(null);
-  const autoSave = useCallback((key: string, data: any) => {
-    if (debounceTimer.current) clearTimeout(debounceTimer.current);
-    debounceTimer.current = setTimeout(() => {
-      localStorage.setItem(key, JSON.stringify(data));
-      toast.success(`${key.replace('nova_', '').toUpperCase()} saved`);
-    }, 1500);
-  }, []);
-
-  const handleToggle = (cat: string, channel: string, checked: boolean) => {
-    const next = { ...notifications, [cat]: { ...notifications[cat], [channel]: checked } };
-    setNotifications(next);
-    autoSave("nova_notifications", next);
-  };
-
-  const verifyOTP = useCallback((codeValue?: string) => {
-    const code = codeValue || otp;
-    if (code.length === 6) {
-      console.log("[2FA] Attempting verification for code:", code);
-      setIsLoading(true);
-      
-      setTimeout(() => {
-        try {
-          const isValid = authenticator.verify({
-            token: code,
-            secret: secret
-          });
-          
-          console.log("[2FA] Verification result:", isValid);
-          
-          if (isValid) {
-            setSetupStep(3);
-            toast.success("Identity verified successfully");
-          } else {
-            toast.error("Invalid verification code. Please try again.");
-            setOtp("");
-          }
-        } catch (error) {
-          console.error("[2FA] Verification technical error:", error);
-          toast.error("Security verification failed. Please restart setup.");
-          setShow2FASetup(false);
-          setSetupStep(1);
-          setSecret(""); // Clear secret on error to force regen
-        } finally {
-          setIsLoading(false);
-        }
-      }, 800);
-    }
-  }, [otp, secret]);
-
-  const render2FASetup = () => {
-    switch (setupStep) {
-      case 1:
-        return (
-          <div className="space-y-6 animate-in fade-in slide-in-from-right-4 max-w-sm mx-auto">
-            <div className="flex items-center gap-4 mb-8">
-              <Button variant="ghost" size="icon" onClick={() => {
-                setShow2FASetup(false);
-                setSecret(""); // Clear on cancel
-              }} aria-label="Go back" className="h-10 w-10"><ArrowLeft className="w-5 h-5" /></Button>
-              <h2 className="text-xl font-bold">Setup Authenticator</h2>
-            </div>
-            {qrCodeUrl ? (
-              <div className="bg-white p-3 rounded-xl w-52 h-52 mx-auto flex items-center justify-center border border-white/10 shadow-2xl">
-                <img src={qrCodeUrl} alt="2FA QR Code" className="w-full h-full object-contain" />
-              </div>
-            ) : (
-              <div className="w-52 h-52 mx-auto bg-sidebar-accent/50 animate-pulse rounded-xl flex items-center justify-center border border-white/5">
-                <QrCode className="w-12 h-12 text-primary/20" />
-              </div>
-            )}
-            <div className="space-y-4 text-center">
-              <p className="text-muted-foreground text-xs leading-relaxed px-4">Scan this QR code with your authenticator app (Google Authenticator, Authy, etc.)</p>
-              
-              <div className="space-y-2">
-                <label className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest block">Manual Entry Key</label>
-                <div 
-                  role="button"
-                  tabIndex={0}
-                  className="bg-sidebar-accent/50 p-3 rounded-lg flex items-center justify-between group cursor-pointer hover:bg-sidebar-accent transition-colors border border-white/5" 
-                  onClick={() => {
-                    if (secret) {
-                      navigator.clipboard.writeText(secret); 
-                      toast.info("Secret copied to clipboard");
-                    }
-                  }}
-                >
-                  <code className="text-sm font-mono text-primary truncate flex-1 text-left">{secret || "Generating..."}</code>
-                  <Copy className="w-4 h-4 text-muted-foreground group-hover:text-primary shrink-0 ml-2" />
-                </div>
-              </div>
-            </div>
-            <Button className="w-full h-11 font-bold" onClick={() => setSetupStep(2)} disabled={!secret}>Next Step</Button>
-          </div>
-        );
-      case 2:
-        return (
-          <div className="space-y-6 animate-in fade-in slide-in-from-right-4 max-w-sm mx-auto">
-            <div className="flex items-center gap-4 mb-8">
-              <Button variant="ghost" size="icon" onClick={() => setSetupStep(1)} className="h-10 w-10"><ArrowLeft className="w-5 h-5" /></Button>
-              <h2 className="text-xl font-bold">Verify Code</h2>
-            </div>
-            <div className="space-y-4">
-              <p className="text-muted-foreground text-center text-sm">Enter the 6-digit code from your app</p>
-              <Input 
-                autoFocus
-                placeholder="000 000" 
-                className="text-center text-2xl tracking-[0.2em] font-mono h-14 bg-sidebar-accent/50 border-white/10 focus:border-primary" 
-                maxLength={6}
-                value={otp}
-                onChange={(e) => {
-                  const val = e.target.value.replace(/\D/g, '');
-                  setOtp(val);
-                  if (val.length === 6) {
-                    verifyOTP(val);
-                  }
-                }}
-              />
-            </div>
-            {isLoading && (
-              <div className="flex flex-col items-center justify-center gap-3 py-2">
-                 <div className="w-6 h-6 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-                 <span className="text-primary text-sm font-medium animate-pulse">Verifying Security Code...</span>
-              </div>
-            )}
-            <Button 
-              className="w-full h-11 font-bold relative overflow-hidden" 
-              onClick={() => verifyOTP()} 
-              disabled={otp.length !== 6 || isLoading}
-            >
-              {isLoading ? "Validating..." : "Verify & Enable"}
-            </Button>
-          </div>
-        );
-      case 3:
-        return (
-          <div className="space-y-6 text-center animate-in zoom-in-95 max-w-sm mx-auto">
-            <div className="w-16 h-16 bg-emerald-500/20 rounded-full flex items-center justify-center mx-auto mb-4 border border-emerald-500/30 shadow-lg shadow-emerald-500/10"><CheckCircle2 className="w-8 h-8 text-emerald-500" /></div>
-            <h2 className="text-2xl font-bold">2FA Enabled!</h2>
-            <div className="bg-sidebar-accent/50 p-5 rounded-xl border border-white/5 space-y-3">
-              <p className="text-[10px] uppercase font-bold text-muted-foreground tracking-widest">Recovery Codes</p>
-              <div className="grid grid-cols-2 gap-2 text-xs font-mono text-primary">
-                <div>A1B2-C3D4</div><div>E5F6-G7H8</div><div>I9J0-K1L2</div><div>M3N4-O5P6</div>
-              </div>
-              <Button variant="outline" size="sm" className="w-full h-9 text-xs" onClick={() => toast.success("Codes downloaded")}><Download className="w-3.5 h-3.5 mr-2" /> Download Backup Codes</Button>
-            </div>
-            <Button className="w-full h-11 font-bold" onClick={() => { 
-              setIs2FAEnabled(true); 
-              localStorage.setItem("nova_2fa", "true"); 
-              setShow2FASetup(false);
-              setSetupStep(1);
-              setOtp("");
-              setSecret(""); // Reset for next time
-            }}>Return to Settings</Button>
-          </div>
-        );
-    }
-  };
-
-  const filteredDevices = useMemo(() => devices.filter(d => d.device.toLowerCase().includes(searchQuery.toLowerCase()) || d.ip.includes(searchQuery)), [devices, searchQuery]);
-
-  const renderContent = () => {
-    switch (currentTab) {
-      case "accounts":
-        return (
-          <ErrorBoundary>
-            <div className="w-full animate-in fade-in slide-in-from-bottom-4">
-              <Tabs defaultValue="demo" className="w-full">
-                <TabsList className="bg-sidebar-accent border border-white/5 p-1 h-11 mb-8">
-                  <TabsTrigger value="live" className="px-6 flex-1">Live accounts</TabsTrigger>
-                  <TabsTrigger value="demo" className="px-6 flex-1">Demo accounts</TabsTrigger>
-                </TabsList>
-                <TabsContent value="demo" className="space-y-6">
-                  {accounts.filter(a => a.isDemo).map((acc) => <AccountCard key={acc.id} {...acc} />)}
-                  <Button variant="outline" className="w-full h-24 border-dashed border-white/10 hover:border-primary/50 group bg-sidebar-accent/5">
-                    <PlusCircle className="mr-2 h-5 w-5 group-hover:scale-110 transition-transform" /> Add Demo account
-                  </Button>
-                </TabsContent>
-              </Tabs>
-            </div>
-          </ErrorBoundary>
-        );
-      case "devices":
-        return (
-          <ErrorBoundary>
-            <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4">
-              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4">
-                <h2 className="text-xl font-bold">Device Activity</h2>
-                <Button variant="destructive" size="sm" onClick={() => toast.success("Signed out all sessions")} className="w-full sm:w-auto h-9"><LogOut className="mr-2 h-4 w-4" /> Sign out all</Button>
-              </div>
-              <div className="flex flex-col sm:flex-row gap-3">
-                <div className="relative flex-1">
-                  <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-                  <Input placeholder="Search devices..." className="pl-10 h-10 text-sm" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
-                </div>
-                <div className="flex gap-2">
-                  <Button variant="outline" size="icon" className="h-10 w-10"><Filter className="h-4 w-4" /></Button>
-                  <Button variant="outline" size="icon" className="h-10 w-10"><Calendar className="h-4 w-4" /></Button>
-                </div>
-              </div>
-              <div className="overflow-x-auto rounded-xl border border-white/5 bg-sidebar-accent/5">
-                <table className="w-full text-left text-xs min-w-[700px]">
-                  <thead className="bg-sidebar-accent/30 text-muted-foreground font-bold uppercase text-[10px] border-b border-white/5">
-                    <tr>
-                      <th className="p-4">Device / Browser</th>
-                      <th className="p-4">Location</th>
-                      <th className="p-4">IP Address</th>
-                      <th className="p-4">Time</th>
-                      <th className="p-4 text-right">Action</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-white/5">
-                    {filteredDevices.map((row) => (
-                      <tr key={row.id} className="hover:bg-sidebar-accent/20 transition-colors">
-                        <td className="p-4 flex items-center gap-3">
-                          <div className="p-2 bg-sidebar-accent rounded-lg text-primary"><row.icon className="h-4 w-4" /></div>
-                          <div><div className="font-medium flex items-center gap-2">{row.device} {row.status === 'Active' && <span className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse" />}</div> <span className="text-muted-foreground text-[10px]">{row.browser}</span></div>
-                        </td>
-                        <td className="p-4 flex items-center gap-1.5"><Globe className="h-3 w-3 text-muted-foreground" /> {row.loc}</td>
-                        <td className="p-4 font-mono">{row.ip}</td>
-                        <td className="p-4 text-muted-foreground">{row.time}</td>
-                        <td className="p-4 text-right"><Button variant="ghost" size="sm" className="h-8 text-destructive hover:bg-destructive/10" onClick={() => toast.info("Activity reported")}>Report</Button></td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </ErrorBoundary>
-        );
-      case "notifications":
-        return (
-          <ErrorBoundary>
-            <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4">
-              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                <h2 className="text-xl font-bold">Notifications</h2>
-                <div className="flex gap-2 w-full sm:w-auto">
-                  <Button variant="outline" size="sm" className="h-9 flex-1 sm:flex-none" onClick={() => toast.success("Marked as read")}><VolumeX className="mr-2 h-4 w-4" /> Mark as Read</Button>
-                </div>
-              </div>
-              <div className="space-y-6">
-                {Object.entries(notifications).map(([cat, channels]: [string, any]) => (
-                  <div key={cat} className="space-y-3">
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-primary">{cat} Alerts</h3>
-                    <div className="grid sm:grid-cols-3 gap-3">
-                      {Object.entries(channels).map(([channel, val]: [string, any]) => (
-                        <div key={channel} className="p-3 bg-sidebar-accent/10 border border-white/5 rounded-xl flex items-center justify-between">
-                          <span className="text-xs font-medium capitalize">{channel}</span>
-                          <Switch checked={val} onCheckedChange={(checked) => handleToggle(cat, channel, checked)} className="scale-75" />
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </ErrorBoundary>
-        );
-      case "platform":
-        return (
-          <ErrorBoundary>
-            <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4">
-              <h2 className="text-xl font-bold">Platform Settings</h2>
-              <div className="grid lg:grid-cols-2 gap-8">
-                <div className="space-y-4">
-                  <h3 className="text-xs font-bold uppercase tracking-widest text-muted-foreground flex items-center gap-2">Profile</h3>
-                  <div className="bg-sidebar-accent/10 p-5 rounded-2xl border border-white/5 space-y-4">
-                    <div className="flex items-center gap-4">
-                      <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center text-primary text-xl font-bold border border-primary/20">AN</div>
-                      <div className="flex-1 space-y-2">
-                        <Input placeholder="Full Name" defaultValue="Alex Nova" className="h-10 text-sm" />
-                      </div>
-                    </div>
-                  </div>
-                </div>
-                <div className="space-y-4">
-                  <h3 className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Session Control</h3>
-                  <div className="bg-sidebar-accent/10 p-5 rounded-2xl border border-white/5 space-y-4">
-                    <div className="space-y-2">
-                      <label className="text-xs font-medium text-muted-foreground uppercase flex justify-between">Auto-Timeout <span>{platformSettings.sessionTimeout}m</span></label>
-                      <input 
-                        type="range" min="5" max="120" step="5"
-                        value={platformSettings.sessionTimeout}
-                        onChange={(e) => {
-                          const next = { ...platformSettings, sessionTimeout: e.target.value };
-                          setPlatformSettings(next);
-                          autoSave("nova_platform", next);
-                        }}
-                        className="w-full h-1 bg-sidebar-accent rounded-lg appearance-none cursor-pointer accent-primary" 
-                      />
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <Button className="h-11 px-8 text-sm font-bold" onClick={() => toast.success("Settings synced")}>Save Changes</Button>
-            </div>
-          </ErrorBoundary>
-        );
-      case "2fa":
-        return (
-          <ErrorBoundary>
-            <div className="max-w-md mx-auto h-full flex flex-col justify-center py-10">
-              {show2FASetup ? render2FASetup() : (
-                <div className="text-center space-y-6 animate-in fade-in zoom-in-95">
-                  <div className={`w-20 h-20 rounded-full flex items-center justify-center mx-auto shadow-xl ${is2FAEnabled ? 'bg-emerald-500/20 text-emerald-500' : 'bg-primary/10 text-primary'}`}>
-                    {is2FAEnabled ? <Shield className="w-10 h-10" /> : <ShieldAlert className="w-10 h-10" />}
-                  </div>
-                  <div className="space-y-2">
-                    <h2 className="text-2xl font-bold">{is2FAEnabled ? 'Protected' : 'Secure Your Account'}</h2>
-                    <p className="text-muted-foreground text-sm">Add an extra layer of defense to your platform actions.</p>
-                  </div>
-                  <div className="pt-4">
-                    {is2FAEnabled ? (
-                      <Button variant="outline" className="h-11 px-8 rounded-xl hover:bg-destructive/10 hover:text-destructive" onClick={() => setShowDisable2FAModal(true)}>
-                        Disable 2FA
-                      </Button>
-                    ) : (
-                      <Button className="h-11 px-10 rounded-xl font-bold shadow-lg shadow-primary/20" onClick={() => setShow2FASetup(true)}>
-                        Setup 2FA Now
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              )}
-            </div>
-          </ErrorBoundary>
-        );
-      default:
-        return <div className="h-full flex items-center justify-center text-muted-foreground text-sm italic">Under Development</div>;
-    }
-  };
+  const { tab } = useParams();
 
   return (
-    <AppShell className="p-0">
-      <div className="h-screen bg-background overflow-hidden flex flex-col md:flex-row relative">
-        <div className="md:hidden flex items-center justify-between p-4 border-b border-white/10 bg-sidebar/50 backdrop-blur-xl z-[60]">
-           <div className="flex items-center gap-2 font-bold"><Shield className="text-primary w-5 h-5" /> NovaX</div>
-           <Button variant="ghost" size="icon" onClick={() => setIsMobileMenuOpen(true)} className="h-10 w-10"><Menu className="w-6 h-6" /></Button>
+    <AppShell className="flex">
+      <SettingsSidebar />
+      <div className="flex-1 overflow-y-auto bg-[#f5f5f5] p-8">
+        <div className="max-w-3xl mx-auto space-y-6">
+          {tab === "accounts" && <MyAccountsTab />}
+          {tab === "personal" && <PersonalDetailsTab />}
+          {tab === "password" && <ChangePasswordTab />}
+          {tab === "2fa" && <TwoFactorAuthTab />}
+          {tab === "api" && <ApiIntegrationsTab />}
+          {tab === "devices" && <DeviceActivityTab />}
+          {tab === "notifications" && <NotificationsTab />}
+          {tab === "platform" && <PlatformSettingsTab />}
         </div>
+      </div>
+    </AppShell>
+  );
+}
 
-        <div className={`fixed inset-0 bg-black/80 backdrop-blur-md z-[100] transition-opacity duration-300 md:hidden ${isMobileMenuOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'}`} onClick={() => setIsMobileMenuOpen(false)}>
-          <div className={`absolute left-0 top-0 bottom-0 w-72 bg-sidebar transform transition-transform duration-300 ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'}`} onClick={e => e.stopPropagation()}>
-             <SettingsSidebar />
-             <Button variant="ghost" size="icon" className="absolute top-4 right-4 h-10 w-10" onClick={() => setIsMobileMenuOpen(false)}><X className="w-5 h-5" /></Button>
-          </div>
-        </div>
+function MyAccountsTab() {
+  const [activeSubTab, setActiveSubTab] = useState<'live' | 'demo'>('demo');
 
-        <div className="hidden md:block shrink-0 border-r border-white/5">
-          <SettingsSidebar />
-        </div>
+  return (
+    <div className="space-y-6">
+      <div className="flex gap-2">
+        <button 
+          onClick={() => setActiveSubTab('live')}
+          className={cn(
+            "px-4 py-2 rounded-full text-sm font-bold transition-all",
+            activeSubTab === 'live' ? "bg-white shadow-sm text-black" : "text-muted-foreground hover:text-black"
+          )}
+        >
+          Live accounts
+        </button>
+        <button 
+          onClick={() => setActiveSubTab('demo')}
+          className={cn(
+            "px-4 py-2 rounded-full text-sm font-bold transition-all",
+            activeSubTab === 'demo' ? "bg-white shadow-sm text-black" : "text-muted-foreground hover:text-black"
+          )}
+        >
+          Demo accounts
+        </button>
+      </div>
 
-        <div className="flex-1 flex flex-col bg-background relative overflow-hidden">
-          <div className="flex-1 overflow-y-auto p-6 md:p-12 lg:p-16 custom-scrollbar scroll-smooth">
-            <div className="max-w-4xl mx-auto h-full">
-              {renderContent()}
+      {activeSubTab === 'live' ? (
+        <div className="bg-white rounded-xl p-8 border border-black/5 flex flex-col items-center justify-between">
+          <div className="w-full flex justify-between items-center mb-12">
+            <h2 className="text-xl font-bold text-black">Account status</h2>
+            <div className="flex items-center gap-2 bg-rose-50 text-rose-500 px-3 py-1.5 rounded-md border border-rose-100">
+              <AlertTriangle className="w-4 h-4" />
+              <span className="text-xs font-bold uppercase tracking-tight">Not verified</span>
             </div>
           </div>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          <div className="bg-white rounded-xl p-6 border border-black/5">
+            <div className="flex items-start justify-between mb-8">
+              <div className="flex items-center gap-3">
+                <div className="p-2 bg-slate-100 rounded-lg">
+                  <Wallet className="w-5 h-5 text-slate-400" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-black flex items-center gap-2">
+                    Demo - GBP
+                    <ChevronRight className="w-4 h-4 text-slate-300" />
+                  </h3>
+                  <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-tight">CFD</span>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 bg-blue-50 text-blue-500 px-3 py-1 rounded-md text-[10px] font-bold uppercase tracking-tight">
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                Active
+              </div>
+            </div>
+
+            <div className="grid grid-cols-4 gap-8 mb-8">
+              <StatItem label="Available" value="£1,000.00" />
+              <StatItem label="Equity" value="£1,000.00" />
+              <StatItem label="P&L" value="£0" valueClassName="text-blue-500" />
+              <StatItem label="Margin" value="£0" />
+            </div>
+
+            <div className="flex gap-4 pt-6 border-t border-slate-50">
+              <div className="p-2.5 rounded-full border border-slate-100 hover:bg-slate-50 cursor-pointer transition-colors">
+                <Smartphone className="w-4 h-4 text-slate-400" />
+              </div>
+              <div className="p-2.5 rounded-full border border-slate-100 hover:bg-slate-50 cursor-pointer transition-colors">
+                <Settings className="w-4 h-4 text-slate-400" />
+              </div>
+              <div className="p-2.5 rounded-full border border-slate-100 hover:bg-slate-50 cursor-pointer transition-colors">
+                <Plus className="w-4 h-4 text-slate-400" />
+              </div>
+            </div>
+          </div>
+
+          <Button variant="outline" className="w-full py-8 border-dashed border-2 text-primary hover:text-primary hover:bg-primary/5 font-bold text-sm bg-white">
+            <Plus className="w-4 h-4 mr-2" />
+            Add Demo account
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function PersonalDetailsTab() {
+  return (
+    <div className="space-y-4">
+      <div className="bg-white rounded-xl p-8 border border-black/5 relative overflow-hidden">
+        <div className="flex justify-between items-start mb-4">
+          <div className="space-y-2">
+            <h2 className="text-xl font-bold text-black">Personal details</h2>
+            <p className="text-sm text-muted-foreground max-w-md">
+              This is the information you provided during registration. To update this information please <span className="text-primary font-bold cursor-pointer hover:underline">contact support.</span>
+            </p>
+          </div>
+          <div className="p-4 bg-slate-50 rounded-lg">
+             <User className="w-8 h-8 text-slate-300" />
+          </div>
+        </div>
+
+        <div className="space-y-6 mt-10">
+          <DetailField label="Email" value="sallymont22@gmail.com" />
+          <DetailField label="Date of birth" value="28 July 1971" />
+          <DetailField label="Address" value="15911 Frontier Road 15911 , Stagecoach, 77355, United Kingdom" />
         </div>
       </div>
 
-      <Dialog open={showDisable2FAModal} onOpenChange={setShowDisable2FAModal}>
-        <DialogContent className="bg-sidebar border-white/10 rounded-2xl p-6 max-w-sm">
-          <DialogHeader className="space-y-3">
-            <div className="w-12 h-12 bg-destructive/10 rounded-full flex items-center justify-center mx-auto"><ShieldAlert className="w-6 h-6 text-destructive" /></div>
-            <DialogTitle className="text-xl font-bold text-center">Disable 2FA?</DialogTitle>
-            <DialogDescription className="text-center text-sm">Your funds will be less secure. This action requires identity verification.</DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="flex-col gap-2 mt-4">
-            <Button variant="destructive" className="w-full h-10" onClick={() => { 
-              setIs2FAEnabled(false); 
-              localStorage.removeItem("nova_2fa"); 
-              setShowDisable2FAModal(false); 
-              toast.error("Security Disabled"); 
-            }}>Confirm Disable</Button>
-            <Button variant="ghost" className="w-full h-10" onClick={() => setShowDisable2FAModal(false)}>Keep Active</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </AppShell>
+      <div className="bg-white rounded-xl p-8 border border-black/5 flex justify-between items-center group cursor-pointer hover:bg-slate-50 transition-colors">
+        <div className="space-y-1">
+          <h2 className="text-xl font-bold text-black">Closing your account?</h2>
+          <div className="flex items-start gap-3 mt-4 bg-slate-50 p-6 rounded-xl border border-slate-100">
+            <AlertCircle className="w-5 h-5 text-slate-400 mt-0.5" />
+            <div className="text-xs text-muted-foreground space-y-3 leading-relaxed">
+              <p>We're sorry to see you go.</p>
+              <p>Just so you know, you won't be able to log in again - even to demo.</p>
+              <p>We'll keep <span className="text-primary/70 font-bold underline cursor-pointer">some of your data</span> as required by law.</p>
+            </div>
+          </div>
+          <Button variant="outline" className="mt-6 border-rose-200 text-rose-500 font-bold hover:bg-rose-50 hover:text-rose-600">
+            Close account
+          </Button>
+        </div>
+        <div className="opacity-10 group-hover:opacity-20 transition-opacity">
+          <LogOut className="w-24 h-24" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ChangePasswordTab() {
+  return (
+    <div className="bg-white rounded-xl p-8 border border-black/5">
+      <h2 className="text-xl font-bold text-black mb-6">Change password</h2>
+      <div className="space-y-4 max-w-md">
+        <div className="space-y-2">
+          <label className="text-[10px] font-bold uppercase tracking-tight text-muted-foreground">Current password</label>
+          <input type="password" placeholder="••••••••" className="w-full bg-[#f8f9fa] border border-black/5 rounded-lg p-3 text-sm focus:outline-none focus:border-primary/30" />
+        </div>
+        <div className="space-y-2">
+          <label className="text-[10px] font-bold uppercase tracking-tight text-muted-foreground">New password</label>
+          <input type="password" className="w-full bg-[#f8f9fa] border border-black/5 rounded-lg p-3 text-sm focus:outline-none focus:border-primary/30" />
+        </div>
+        <div className="space-y-2">
+          <label className="text-[10px] font-bold uppercase tracking-tight text-muted-foreground">Confirm new password</label>
+          <input type="password" className="w-full bg-[#f8f9fa] border border-black/5 rounded-lg p-3 text-sm focus:outline-none focus:border-primary/30" />
+        </div>
+        <Button className="w-full mt-4 bg-primary text-black font-bold h-12 uppercase text-xs tracking-widest">Update password</Button>
+      </div>
+    </div>
+  );
+}
+
+function TwoFactorAuthTab() {
+  return (
+    <div className="bg-white rounded-xl p-8 border border-black/5">
+      <div className="flex items-start justify-between mb-8">
+        <div className="space-y-2">
+          <h2 className="text-xl font-bold text-black">Two-Factor Authentication</h2>
+          <div className="flex items-center gap-2 text-rose-500 font-bold text-[10px] uppercase tracking-tight">
+            <AlertCircle className="w-3.5 h-3.5" />
+            Account is not secure
+          </div>
+        </div>
+        <ShieldCheck className="w-10 h-10 text-slate-200" />
+      </div>
+      
+      <p className="text-sm text-muted-foreground mb-8 max-w-lg leading-relaxed">
+        Two-factor authentication (2FA) adds an extra layer of security to your account. To log in, you will need to enter your password and a unique code generated by an app on your mobile device.
+      </p>
+
+      <Button className="bg-primary text-black font-bold px-8 uppercase text-xs tracking-widest h-12">Enable 2FA</Button>
+    </div>
+  );
+}
+
+function ApiIntegrationsTab() {
+  return (
+    <div className="bg-white rounded-xl p-8 border border-black/5">
+      <div className="mb-10">
+        <div className="w-12 h-12 bg-amber-50 rounded-lg flex items-center justify-center mb-6">
+          <Blocks className="w-6 h-6 text-amber-600" />
+        </div>
+        <h2 className="text-xl font-bold text-black mb-2">API integrations</h2>
+        <p className="text-sm text-muted-foreground leading-relaxed">
+          You can generate API key with Trade permission only.
+        </p>
+      </div>
+
+      <div className="text-sm text-muted-foreground">
+        Please check out <span className="text-primary font-bold cursor-pointer hover:underline">FAQ</span> and <span className="text-primary font-bold cursor-pointer hover:underline">API docs</span> for more information.
+      </div>
+    </div>
+  );
+}
+
+function DeviceActivityTab() {
+  return (
+    <div className="bg-white rounded-xl p-8 border border-black/5">
+      <h2 className="text-xl font-bold text-black mb-1">Device activity</h2>
+      <p className="text-xs text-muted-foreground font-bold uppercase tracking-tight mt-6 mb-4">Active sessions</p>
+
+      <div className="bg-[#f8f9fa] rounded-xl p-4 flex items-center justify-between group cursor-pointer hover:bg-slate-50 transition-all border border-black/5">
+        <div className="flex items-center gap-4">
+          <div className="w-10 h-10 bg-indigo-50 rounded-lg flex items-center justify-center">
+            <Smartphone className="w-5 h-5 text-indigo-500" />
+          </div>
+          <div>
+            <h4 className="font-bold text-sm text-black">Windows 10, Chrome</h4>
+            <div className="flex items-center gap-2 text-[10px] font-bold">
+              <span className="text-blue-500">Active now</span>
+              <span className="text-slate-300">•</span>
+              <span className="text-slate-400">Ibadan, Nigeria</span>
+            </div>
+          </div>
+        </div>
+        <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2 text-emerald-500 text-[10px] font-bold uppercase tracking-tight">
+             <CheckCircle2 className="w-3.5 h-3.5" />
+             Successful log in
+          </div>
+          <ChevronRight className="w-4 h-4 text-slate-300" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function NotificationsTab() {
+  return (
+    <div className="space-y-6">
+      <h2 className="text-xl font-bold text-black">Notifications</h2>
+      
+      <NotificationSection title="Marketing">
+        <NotificationItem 
+          title="Education and trading strategies" 
+          desc="Become a better trader and build your strategy with our free educational materials, guides and videos"
+        />
+        <NotificationItem 
+          title="Webinar announcement" 
+          desc="Follow our webinars for exclusive insights from industry experts and trading veterans"
+        />
+        <NotificationItem 
+          title="Trading conditions changes" 
+          desc="Trading conditions changes notify you immediately about any useful updates, for example trading hours"
+          disabled
+        />
+        <NotificationItem 
+          title="Weekly news ahead on Monday" 
+          desc="Our Week Ahead every Monday offers you a calendar of the week's most important economic events"
+        />
+      </NotificationSection>
+
+      <div className="bg-[#f8f9fa] rounded-xl p-6 border border-black/5">
+        <div className="flex items-start gap-4">
+          <AlertCircle className="w-5 h-5 text-slate-400 mt-1" />
+          <p className="text-xs text-muted-foreground leading-relaxed">
+            In compliance with regulatory requirements we will always send you push notifications and email regarding margin calls, close-outs as well as money transfers.
+          </p>
+        </div>
+      </div>
+
+      <NotificationSection title="Communication">
+        <div className="bg-white rounded-xl p-6 border border-black/5 space-y-4">
+          <h4 className="font-bold text-sm text-black">Direct communication by personal manager</h4>
+          <div className="flex items-center gap-6">
+             <div className="flex items-center gap-2">
+                <div className="w-4 h-4 rounded border-2 border-primary bg-primary flex items-center justify-center">
+                  <CheckCircle2 className="w-3 h-3 text-black" />
+                </div>
+                <span className="text-xs font-bold text-black">Phone</span>
+             </div>
+          </div>
+        </div>
+      </NotificationSection>
+
+      <div className="pt-4 flex flex-col items-center gap-4">
+        <p className="text-[10px] text-muted-foreground text-center max-w-sm">
+          If you want to stop receiving all emails from us, tap on "Unsubscribe from all" button below. It may sting for a while, but we'll get over it eventually.
+        </p>
+        <Button variant="outline" className="text-primary font-bold border-primary/20 hover:bg-primary/5">
+          Unsubscribe from all
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function PlatformSettingsTab() {
+  return (
+    <div className="space-y-4">
+      <PlatformCard title="Display settings" desc="Language settings will be applied for all capital.com apps.">
+        <div className="flex flex-col gap-2 mt-4">
+          <label className="text-[10px] font-bold text-slate-400 uppercase tracking-tight">Language</label>
+          <div className="flex items-center justify-between p-3 bg-white border border-slate-100 rounded-lg group cursor-pointer hover:border-primary/30 transition-all">
+            <div className="flex items-center gap-3">
+              <Globe className="w-4 h-4 text-blue-500" />
+              <span className="text-sm font-bold text-black">English</span>
+            </div>
+            <ChevronDown className="w-4 h-4 text-slate-300" />
+          </div>
+        </div>
+      </PlatformCard>
+
+      <PlatformCard title="Timezone" desc="Timezone is turned on individually for each device.">
+        <div className="space-y-4 mt-6">
+          <div className="flex flex-col gap-2">
+            <label className="text-[10px] font-bold text-slate-400 uppercase tracking-tight">Timezone</label>
+            <div className="flex items-center justify-between p-3 bg-white border border-slate-100 rounded-lg group cursor-pointer hover:border-primary/30 transition-all">
+              <span className="text-sm font-bold text-black">Chicago (GMT -06:00)</span>
+              <ChevronDown className="w-4 h-4 text-slate-300" />
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="w-4 h-4 rounded border border-slate-200" />
+            <span className="text-xs font-bold text-black">Set timezone automatically</span>
+          </div>
+        </div>
+      </PlatformCard>
+
+      <PlatformCard title="Chart defaults" desc="This will be applied for every new market opened.">
+        <div className="grid grid-cols-2 gap-4 mt-6">
+          <div className="flex flex-col gap-2">
+             <label className="text-[10px] font-bold text-slate-400 uppercase tracking-tight">Timeframe</label>
+             <div className="flex items-center justify-between p-3 bg-white border border-slate-100 rounded-lg">
+                <span className="text-sm font-bold text-black">1H</span>
+                <ChevronDown className="w-4 h-4 text-slate-300" />
+             </div>
+          </div>
+          <div className="flex flex-col gap-2">
+             <label className="text-[10px] font-bold text-slate-400 uppercase tracking-tight">Chart Type</label>
+             <div className="flex items-center justify-between p-3 bg-white border border-slate-100 rounded-lg">
+                <span className="text-sm font-bold text-black">Candles</span>
+                <ChevronDown className="w-4 h-4 text-slate-300" />
+             </div>
+          </div>
+        </div>
+      </PlatformCard>
+    </div>
+  );
+}
+
+// Helper Components
+function StatItem({ label, value, valueClassName }: { label: string, value: string, valueClassName?: string }) {
+  return (
+    <div className="space-y-1">
+      <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-tight block">{label}</span>
+      <span className={cn("text-xs font-black text-black", valueClassName)}>{value}</span>
+    </div>
+  );
+}
+
+function DetailField({ label, value }: { label: string, value: string }) {
+  return (
+    <div className="space-y-2">
+      <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-tight block">{label}</label>
+      <div className="bg-[#f8f9fa] border border-black/5 rounded-lg p-3 text-sm text-[#444] font-medium leading-relaxed">
+        {value}
+      </div>
+    </div>
+  );
+}
+
+function NotificationSection({ title, children }: { title: string, children: React.ReactNode }) {
+  return (
+    <div className="space-y-3 pt-4">
+      <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest px-1">{title}</h3>
+      <div className="space-y-1">{children}</div>
+    </div>
+  );
+}
+
+function NotificationItem({ title, desc, disabled }: { title: string, desc: string, disabled?: boolean }) {
+  return (
+    <div className={cn(
+      "bg-white rounded-xl p-6 border border-black/5 flex flex-col gap-4",
+      disabled && "opacity-60"
+    )}>
+      <div className="space-y-1">
+        <h4 className="font-bold text-sm text-black">{title}</h4>
+        <p className="text-[10px] text-muted-foreground leading-relaxed">{desc}</p>
+      </div>
+      <div className="flex items-center gap-6">
+        <div className="flex items-center gap-2">
+           <div className="w-4 h-4 rounded border-2 border-primary bg-primary flex items-center justify-center">
+             <CheckCircle2 className="w-3 h-3 text-black" />
+           </div>
+           <span className="text-xs font-bold text-black">Email</span>
+        </div>
+        <div className="flex items-center gap-2">
+           <div className="w-4 h-4 rounded border-2 border-primary bg-primary flex items-center justify-center">
+             <CheckCircle2 className="w-3 h-3 text-black" />
+           </div>
+           <span className="text-xs font-bold text-black">Push notification</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function PlatformCard({ title, desc, children }: { title: string, desc: string, children: React.ReactNode }) {
+  return (
+    <div className="bg-[#f8f9fa] rounded-xl p-8 border border-black/5">
+      <div className="space-y-1 mb-2">
+        <h2 className="text-xl font-bold text-black">{title}</h2>
+        <p className="text-xs text-muted-foreground leading-relaxed">{desc}</p>
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function ChevronDown(props: any) {
+  return (
+    <svg 
+      {...props} 
+      xmlns="http://www.w3.org/2000/svg" 
+      width="24" 
+      height="24" 
+      viewBox="0 0 24 24" 
+      fill="none" 
+      stroke="currentColor" 
+      strokeWidth="2" 
+      strokeLinecap="round" 
+      strokeLinejoin="round"
+    >
+      <path d="m6 9 6 6 6-6"/>
+    </svg>
   );
 }
