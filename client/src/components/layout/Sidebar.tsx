@@ -1,7 +1,5 @@
 import { Link, useLocation } from "wouter";
 import { 
-  LineChart, 
-  LayoutDashboard, 
   Wallet, 
   Bell, 
   Calendar, 
@@ -21,10 +19,10 @@ import {
 import { cn } from "@/lib/utils";
 
 const mainNavigation = [
-  { name: "Trade", href: "/trade", icon: LineChart },
   { name: "Discover", href: "/discover", icon: BarChart3 },
-  { name: "Charts", href: "/dashboard", icon: LayoutDashboard },
   { name: "Portfolio", href: "/wallet", icon: Wallet },
+  { name: "Analytics", href: "/analytics", icon: TrendingUp },
+  { name: "Modules", href: "/modules", icon: Blocks },
   { name: "Reports", href: "/reports", icon: FileText },
   { name: "Calendar", href: "/calendar", icon: Calendar },
   { name: "All alerts", href: "/alerts", icon: Bell },
@@ -88,7 +86,7 @@ export function Sidebar() {
             <Link key={item.name} href={item.href}>
               <div className={cn(
                 "group flex flex-col items-center justify-center p-2.5 rounded-lg text-muted-foreground hover:text-white hover:bg-[#252525] cursor-pointer aspect-square",
-                isActive && "text-[#F2994A] bg-[#F2994A]/10"
+                isActive && "text-primary bg-[#F2994A]/10"
               )}>
                 <item.icon className={cn("w-5 h-5", isActive && "text-[#F2994A]")} />
                 <span className="text-[9px] mt-1 font-bold uppercase tracking-tighter text-center leading-none">
