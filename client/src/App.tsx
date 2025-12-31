@@ -6,12 +6,10 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
 import SettingsPage from "@/pages/settings";
 import AlertsPage from "@/pages/alerts";
-import DashboardPage from "@/pages/dashboard";
 import AnalyticsPage from "@/pages/analytics";
 import ModulesPage from "@/pages/modules";
 import WalletPage from "@/pages/wallet";
 import NotificationsPage from "@/pages/notifications";
-import TradePage from "@/pages/trade";
 import ReportsPage from "@/pages/reports";
 import CalendarPage from "@/pages/calendar";
 import DiscoverPage from "@/pages/discover";
@@ -19,10 +17,8 @@ import DiscoverPage from "@/pages/discover";
 function Router() {
   return (
     <Switch>
-      <Route path="/" component={() => <Redirect to="/trade" />} />
-      <Route path="/trade" component={TradePage} />
+      <Route path="/" component={() => <Redirect to="/discover" />} />
       <Route path="/discover" component={DiscoverPage} />
-      <Route path="/dashboard" component={DashboardPage} />
       <Route path="/analytics" component={AnalyticsPage} />
       <Route path="/modules" component={ModulesPage} />
       <Route path="/wallet" component={WalletPage} />
